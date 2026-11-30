@@ -40,11 +40,11 @@ test('CHECK & PREVIEW: shared PNG, navigation, read-only session isolation and r
     const close=async()=>{await ui.locator('#checkPreviewClose').click();await modal.waitFor({state:'hidden'});await frame.waitForFunction(()=>!document.getElementById('checkPreviewImage').hasAttribute('src'));};
     const layout=()=>frame.evaluate(()=>{const rect=id=>{const b=document.getElementById(id).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};};return {image:rect('checkPreviewImage'),stage:rect('checkPreviewStage'),modal:rect('checkPreviewModal'),navigation:rect('checkPreviewLeft')};});
     const stable=()=>frame.waitForFunction(()=>!document.getElementById('checkPreviewImage').getAnimations().some(a=>a.playState==='running'));
-    await t.test('startup exports nothing and future checks are disabled',async()=>{
+    await t.test('startup exports nothing and all five checks are active',async()=>{
       assert.equal(await exports(),0);assert.equal(await ui.locator('#checkPreviewSection').getAttribute('open'),null);
       await ui.locator('#checkPreviewSection summary').click();
-      assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),1);
-      for(const name of ['Focus Preview'])assert.ok(await ui.getByRole('button',{name:new RegExp(name)}).isDisabled());
+      assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
+      assert.ok(await ui.locator('#focusPreviewOpen').isEnabled());
       assert.equal(await exports(),0);
     });
     await t.test('one click captures one PNG, opens DUŻY and keeps other tools enabled during loading',async()=>{

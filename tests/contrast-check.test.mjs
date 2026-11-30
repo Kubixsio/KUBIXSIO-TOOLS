@@ -21,10 +21,10 @@ test('Contrast Check: luminance zones, distinct levels, original memory and snap
   const layout=()=>frame.evaluate(()=>{const b=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {modal:b('contrastModal'),stage:b('contrastStage'),image:b('contrastImage'),controls:b('contrastOriginal'),arrows:b('contrastLeft')};});
   const pixels=()=>frame.evaluate(async()=>{const bytes=await(await fetch(document.getElementById('contrastImage').src)).arrayBuffer(),bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'})),c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const x=c.getContext('2d');x.drawImage(bitmap,0,0);const d=x.getImageData(0,0,c.width,c.height).data,hist=new Map();let colored=0;for(let i=0;i<d.length;i+=4)if(d[i+3]){hist.set(d[i],(hist.get(d[i])||0)+1);if(d[i]!==d[i+1]||d[i]!==d[i+2])colored++;}return {palette:[...hist.keys()].sort((a,b)=>a-b),hist:[...hist],colored,corner:Array.from(d.slice((c.width+1)*4,(c.width+1)*4+4)),hash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join(',')};});
   let light,medium,strong,base,messages;
-  await t.test('startup performs no capture or processing; only Focus remains disabled',async()=>{
+  await t.test('startup performs no capture or processing; all five checks are active',async()=>{
     assert.equal(await count(),0);assert.equal(await image.getAttribute('src'),null);await ui.locator('#checkPreviewSection summary').click();
     for(const id of ['thumbnailPreviewOpen','grayscaleCheckOpen','blurCheckOpen','contrastCheckOpen'])assert.equal(await ui.locator('#'+id).isEnabled(),true);
-    assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),1);assert.equal(await ui.getByRole('button',{name:/Focus Preview/}).isDisabled(),true);
+    assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);assert.equal(await ui.getByRole('button',{name:/Focus Preview/}).isEnabled(),true);
   });
   await t.test('click captures once, starts LEKKI and keeps other tools enabled while loading',async()=>{
     await page.evaluate(()=>delay=250);await ui.locator('#contrastCheckOpen').evaluate(b=>{b.click();b.click();});assert.equal(await ui.locator('#contrastCheckOpen').isDisabled(),true);
