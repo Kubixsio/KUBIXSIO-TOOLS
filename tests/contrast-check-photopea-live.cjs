@@ -45,7 +45,7 @@ async function main(){
     addEventListener('message',receive);parent.postMessage('app.echoToOE('+JSON.stringify(marker)+');app.activeDocument.saveToOE('+JSON.stringify(format)+');','https://www.photopea.com');
   }),format);
   const pixels=()=>frame.evaluate(async()=>{const bytes=await(await fetch(document.getElementById('contrastImage').src)).arrayBuffer(),bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'})),c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const x=c.getContext('2d');x.drawImage(bitmap,0,0);const d=x.getImageData(0,0,c.width,c.height).data,hist=new Map();let colored=0,changed=0,opaque=0;for(let i=0;i<d.length;i+=4)if(d[i+3]){opaque++;hist.set(d[i],(hist.get(d[i])||0)+1);if(d[i]!==d[i+1]||d[i]!==d[i+2])colored++;if(window.previousContrastPixels&&previousContrastPixels.length===d.length&&previousContrastPixels[i]!==d[i])changed++;}window.previousContrastPixels=new Uint8Array(d);return {palette:[...hist.keys()].sort((a,b)=>a-b),hist:[...hist],colored,opaque,difference:changed/opaque};});
-  assert.equal(await exports(),0);await ui.locator('#checkPreviewSection summary').click();assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),1);
+  assert.equal(await exports(),0);await ui.locator('#checkPreviewSection summary').click();assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
   // A real colored thumbnail is checked before the structured PSD fixtures.
   for(let i=0;i<60;i++){
     try{if(await exec('return app.documents.length>0;'))break;}
