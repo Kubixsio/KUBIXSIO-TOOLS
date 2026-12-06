@@ -64,7 +64,7 @@ async function main() {
     const before=await exec(listScript);report.before=before;
     assert.ok(before.find(l=>l.id===ids.smart).kind!==0);
     const start=ui.locator('#layerCleanerScan'),status=ui.locator('#layerCleanerStatus');
-    await start.click();await status.filter({hasText:'Znaleziono'}).waitFor({timeout:45000});
+    if(await ui.locator('#layerCleanerPanel').evaluate(n=>n.open))await ui.locator('#layerCleanerClose').click();await start.click();await status.filter({hasText:'Znaleziono'}).waitFor({timeout:45000});
     const rows=ui.locator('#layerCleanerList input');
     const found=(await rows.evaluateAll(nodes=>nodes.map(n=>Number(n.value)))).sort((a,b)=>a-b);
     report.found=found;
@@ -76,7 +76,7 @@ async function main() {
     await ui.locator('#layerCleaner').scrollIntoViewIfNeeded();
     await page.screenshot({path:path.join(dir,'020-real-photopea-scan.png')});
     await ui.locator('#layerCleanerCancel').click();assert.deepEqual(await exec(listScript),before);report.checks.push('cancel does not delete');
-    await start.click();await status.filter({hasText:'Znaleziono'}).waitFor();
+    if(await ui.locator('#layerCleanerPanel').evaluate(n=>n.open))await ui.locator('#layerCleanerClose').click();await start.click();await status.filter({hasText:'Znaleziono'}).waitFor();
     await ui.locator('#layerCleanerList input[value="'+ids.sameKeep+'"]').uncheck();
     assert.equal(await ui.locator('#layerCleanerDelete').innerText(),'USUŃ 7 WARSTW');
     await ui.locator('#layerCleanerDelete').click();
@@ -86,7 +86,7 @@ async function main() {
     assert.deepEqual(after.map(l=>l.id).sort((a,b)=>a-b),before.filter(l=>!removed.includes(l.id)).map(l=>l.id).sort((a,b)=>a-b));
     assert.ok(after.some(l=>l.id===ids.sameKeep));assert.ok(!after.some(l=>l.id===ids.sameDelete));
     report.checks.push('7 selected IDs removed, unchecked same-name ID and every group preserved; native readback verified');
-    await start.click();await status.filter({hasText:'Znaleziono'}).waitFor();
+    if(await ui.locator('#layerCleanerPanel').evaluate(n=>n.open))await ui.locator('#layerCleanerClose').click();await start.click();await status.filter({hasText:'Znaleziono'}).waitFor();
     await exec('function find(layers){for(var i=0;i<layers.length;i++){if(layers[i].id==='+ids.sameKeep+'){layers[i].visible=true;}if(layers[i].typename==="LayerSet")find(layers[i].layers);}}find(app.activeDocument.layers);return true;');
     await ui.locator('#layerCleanerDelete').click();await status.filter({hasText:'Dokument zmienił się'}).waitFor({timeout:45000});
     assert.ok((await exec(listScript)).some(l=>l.id===ids.sameKeep));report.checks.push('changed document rejects deletion');

@@ -41,8 +41,8 @@ test('CHECK & PREVIEW: shared PNG, navigation, read-only session isolation and r
     const layout=()=>frame.evaluate(()=>{const rect=id=>{const b=document.getElementById(id).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};};return {image:rect('checkPreviewImage'),stage:rect('checkPreviewStage'),modal:rect('checkPreviewModal'),navigation:rect('checkPreviewLeft')};});
     const stable=()=>frame.waitForFunction(()=>!document.getElementById('checkPreviewImage').getAnimations().some(a=>a.playState==='running'));
     await t.test('startup exports nothing and all five checks are active',async()=>{
-      assert.equal(await exports(),0);assert.equal(await ui.locator('#checkPreviewSection').getAttribute('open'),null);
-      await ui.locator('#checkPreviewSection summary').click();
+      assert.equal(await exports(),0);assert.notEqual(await ui.locator('#checkPreviewSection').getAttribute('open'),null);
+      await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});
       assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
       assert.ok(await ui.locator('#focusPreviewOpen').isEnabled());
       assert.equal(await exports(),0);

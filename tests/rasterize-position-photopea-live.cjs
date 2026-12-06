@@ -49,21 +49,21 @@ async function main() {
       }),script);
     }
     async function top(expected) {
-      await frame.waitForFunction(expected=>document.querySelector('.wrap > .section').contains(document.getElementById('rasterize'))===expected,expected,{timeout:5000});
+      await frame.waitForFunction(expected=>(document.querySelector('#layersTools').firstElementChild.id==='rasterize')===expected,expected,{timeout:5000});
       if(!expected)assert.equal(await ui.locator('#rasterize').evaluate(n=>n.previousElementSibling.id),'layerCleaner');
     }
     async function switchTo(source) {
       await exec('for(var i=0;i<app.documents.length;i++){if(String(app.documents[i].source)==='+JSON.stringify(source)+'){app.activeDocument=app.documents[i];return true;}}throw Error("Missing test document");');
     }
     async function rasterize() {
-      await ui.locator('#rasterizeScan').click();
+      if(await ui.locator('#rasterizePanel').evaluate(n=>n.open))await ui.locator('#rasterizeClose').click();await ui.locator('#rasterizeScan').click();
       await ui.locator('#rasterizeStatus').getByText('Warstwy do rasteryzacji: 1',{exact:true}).waitFor({timeout:45000});
       await ui.locator('#rasterizeApply').click();
       await ui.locator('#rasterizeStatus').getByText('Zrasteryzowane warstwy: 1',{exact:true}).waitFor({timeout:45000});
       await top(false);
     }
     const a=await exec(create);report.a=a;await top(true);
-    await ui.locator('#rasterizeScan').click();
+    if(await ui.locator('#rasterizePanel').evaluate(n=>n.open))await ui.locator('#rasterizeClose').click();await ui.locator('#rasterizeScan').click();
     await ui.locator('#rasterizeStatus').getByText('Warstwy do rasteryzacji: 1',{exact:true}).waitFor({timeout:45000});
     await top(true);await ui.locator('#rasterizeCancel').click();await top(true);
     await rasterize();report.checks.push('PSD A: only verified rasterization moves the section down.');

@@ -146,7 +146,7 @@ async function main() {
     await open.waitFor();
     const frame = page.frames().find(f=>f.url()===pluginUrl);
     await frame.waitForFunction(()=>!document.getElementById('rasterizeScan').disabled&&!window.ktxSaveToOEGate?.owner);
-    const atTop = () => frame.evaluate(() => document.querySelector('.wrap > .section').contains(document.getElementById('rasterize')));
+    const atTop = () => frame.evaluate(() => (document.querySelector('#layersTools').firstElementChild.id==='rasterize'));
     assert.equal(await atTop(), true);
     const exec = (script, format) => frame.evaluate(([script,format])=>window.ktxRasterizeTest(script,format),[script,format]);
     const exportDocument = async format => Uint8Array.from(await exec('return true;',format));
@@ -177,7 +177,7 @@ async function main() {
     assert.equal(before.find(row=>row.id===ids.nested).parent,ids.inner);
     const beforePng = await exportDocument('png');
 
-    await open.click();
+    if(await ui.locator('#rasterizePanel').evaluate(n=>n.open))await ui.locator('#rasterizeClose').click();await open.click();
     await status.getByText('Warstwy do rasteryzacji: 5',{exact:true}).waitFor({timeout:35000});
     const actual = await checks.evaluateAll(nodes=>nodes.map(n=>Number(n.value)).sort((a,b)=>a-b));
     const selected = [ids.hidden, ids.decorated, ids.clipped, ids.nested].sort((a,b)=>a-b);
@@ -195,7 +195,7 @@ async function main() {
     assert.deepEqual(await pixels(await exportDocument('png')),await pixels(beforePng));
     report.checks.push('ANULUJ zachował wszystkie warstwy i obraz.');
 
-    await open.click();
+    if(await ui.locator('#rasterizePanel').evaluate(n=>n.open))await ui.locator('#rasterizeClose').click();await open.click();
     await status.getByText('Warstwy do rasteryzacji: 5',{exact:true}).waitFor();
     for (const checkbox of await checks.all()) await checkbox.uncheck();
     assert.equal(await apply.isEnabled(),false);
@@ -234,7 +234,7 @@ async function main() {
     assert.deepEqual(await exec(readState),after);
     report.checks.push('Jedno Ctrl+Z przywróciło ' + report.oneUndoRestored + ' z 4 Smart Objectów.');
 
-    await open.click();
+    if(await ui.locator('#rasterizePanel').evaluate(n=>n.open))await ui.locator('#rasterizeClose').click();await open.click();
     await status.getByText('Warstwy do rasteryzacji: 1',{exact:true}).waitFor();
     await exec('var d=app.activeDocument;d.artLayers.add().name="Zmieniony dokument";return true;');
     await apply.click();
@@ -250,7 +250,7 @@ async function main() {
       if (!external) {
         const data = Uint8Array.from(fs.readFileSync(externalFile));
         assert.ok([...readLayers(data.buffer).values()].some(record=>record.tags.has('SoLE') && record.filterFree));
-        await open.click();
+        if(await ui.locator('#rasterizePanel').evaluate(n=>n.open))await ui.locator('#rasterizeClose').click();await open.click();
         await status.getByText('Nie znaleziono warstw do rasteryzacji.',{exact:true}).waitFor();
         report.externalFormat = 'Photopea otworzyła rekord SoLE jako warstwę pikselową';
       } else {
@@ -259,7 +259,7 @@ async function main() {
         assert.ok(externalRecord?.filterFree);
         report.externalFormat = externalRecord.tags.has('SoLE') ? 'SoLE' : 'SoLd';
         const composite = await pixels(await exportDocument('png'));
-        await open.click();
+        if(await ui.locator('#rasterizePanel').evaluate(n=>n.open))await ui.locator('#rasterizeClose').click();await open.click();
         await status.getByText('Warstwy do rasteryzacji: 1',{exact:true}).waitFor();
         assert.equal(await checks.first().inputValue(),String(external.id));
         await apply.click();

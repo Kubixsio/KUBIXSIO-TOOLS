@@ -168,7 +168,18 @@
   function node(tag, className, label) {
     var el = document.createElement(tag);
     if (className) el.className = className;
-    if (label != null) el.textContent = label;
+    if (label != null) {
+      var symbol = /^(📁|📌|★|☆|ⓘ|⋯)\s*/.exec(label);
+      if (symbol && window.ktxIcons) {
+        var type = {'📁':'folder','📌':'pin','★':'star','☆':'star','ⓘ':'info','⋯':'more'}[symbol[1]];
+        el.innerHTML = window.ktxIcons.markup(type);
+        if (type === 'star') {
+          el.querySelector('svg').style.fill = symbol[1] === '★' ? 'currentColor' : 'none';
+          if (tag === 'button') el.setAttribute('aria-pressed',String(symbol[1] === '★'));
+        }
+        el.appendChild(document.createTextNode(label.slice(symbol[0].length)));
+      } else el.textContent = label;
+    }
     return el;
   }
   function button(label, onClick, disabled, title) {
@@ -440,7 +451,12 @@
       var star = button(old && old.favorite ? '★' : '☆', function () {
         var tracked = state.files.find(function (file) { return file.id === item.id; });
         if (!tracked) { tracked = {id: item.id, name: item.name, libraryId: item.libraryId, path: item.path, count: 0, lastUsed: 0, favorite: false}; state.files.push(tracked); }
-        toggleFavorite(tracked); star.textContent = tracked.favorite ? '★' : '☆';
+        toggleFavorite(tracked);
+        if (window.ktxIcons) {
+          star.innerHTML = window.ktxIcons.markup('star');
+          star.querySelector('svg').style.fill = tracked.favorite ? 'currentColor' : 'none';
+          star.setAttribute('aria-pressed',String(tracked.favorite));
+        } else star.textContent = tracked.favorite ? '★' : '☆';
       }); star.className = 'assets-tile-fav'; star.title = 'Ulubione';
       var pin = pinButton(filePinKey(item), 'plik ' + item.name, renderDirectory);
       tools.appendChild(info); tools.appendChild(star);

@@ -3,32 +3,29 @@
   const api = window.ktxRasterize, root = document.getElementById('rasterize');
   if (!api || !root) return;
   const open = root.querySelector('#rasterizeScan');
-  const panel = root.querySelector('#rasterizePanel');
-  const status = root.querySelector('#rasterizeStatus');
-  const list = root.querySelector('#rasterizeList');
-  const cancel = root.querySelector('#rasterizeCancel');
-  const apply = root.querySelector('#rasterizeApply');
+  const panel = document.getElementById('rasterizePanel');
+  const status = document.getElementById('rasterizeStatus');
+  const list = document.getElementById('rasterizeList');
+  const cancel = document.getElementById('rasterizeCancel');
+  const apply = document.getElementById('rasterizeApply');
+  const close = document.getElementById('rasterizeClose');
   let snapshot = null, busy = false;
-  const wrap = root.closest('.wrap');
-  const normalPosition = document.createComment('Rasteryzuj: miejsce w Dodatkach');
-  let startSection = null;
+  const tools = document.getElementById('layersTools');
+  const normalPosition = document.createComment('Rasteryzuj: miejsce za Layer Cleaner');
   let currentSource = null;
-  if (wrap) {
+  if (tools) {
     root.before(normalPosition);
     moveToTop();
   }
   function moveToTop() {
-    if (!wrap || startSection) return;
-    startSection = document.createElement('div');
-    startSection.className = 'section';
-    startSection.append(root);
-    wrap.insertBefore(startSection, wrap.querySelector('.section'));
+    if (!tools) return;
+    if (tools.firstElementChild !== root) tools.prepend(root);
+    root.dataset.firstUse = 'true';
   }
   function moveToNormal() {
-    if (!startSection) return;
-    normalPosition.before(root);
-    startSection.remove();
-    startSection = null;
+    if (!tools) return;
+    if (root.nextSibling !== normalPosition) normalPosition.before(root);
+    root.dataset.firstUse = 'false';
   }
   const position = window.ktxRasterizePosition?.observe(state => {
     if (busy) return;
@@ -57,6 +54,9 @@
     busy = value;
     open.disabled = value;
     cancel.disabled = value;
+    close.disabled = value;
+    open.setAttribute('aria-busy',String(value));
+    panel.setAttribute('aria-busy',String(value));
     updateCount();
   }
 
@@ -64,9 +64,10 @@
     if (busy) return;
     clear();
     panel.hidden = false;
+    panel.showModal();
     open.setAttribute('aria-expanded', 'true');
     setBusy(true);
-    status.textContent = 'Skanuję dokument…';
+    status.classList.remove('error','ok');status.textContent = 'Skanuję dokument…';
     try {
       snapshot = await api.scan();
       const fragment = document.createDocumentFragment();
@@ -89,20 +90,24 @@
         ? 'Warstwy do rasteryzacji: ' + snapshot.candidates.length
         : 'Nie znaleziono warstw do rasteryzacji.';
     } catch (error) {
-      status.textContent = error.message;
+      status.classList.remove('ok');status.classList.add('error');status.textContent = error.message;
     } finally {
       setBusy(false);
     }
   });
 
   list.addEventListener('change', updateCount);
-  cancel.addEventListener('click', () => {
+  function dismiss() {
     if (busy) return;
     clear();
     panel.hidden = true;
+    panel.close();
     open.setAttribute('aria-expanded', 'false');
     open.focus();
-  });
+  }
+  cancel.addEventListener('click', dismiss);
+  close.addEventListener('click', dismiss);
+  panel.addEventListener('cancel', event => {event.preventDefault();dismiss();});
 
   apply.addEventListener('click', async () => {
     if (busy || !snapshot) return;
@@ -111,7 +116,7 @@
     const selection = snapshot;
     clear();
     setBusy(true);
-    status.textContent = 'Sprawdzam dokument i rasteryzuję wybrane warstwy…';
+    status.classList.remove('error','ok');status.textContent = 'Sprawdzam dokument i rasteryzuję wybrane warstwy…';
     try {
       const count = await api.rasterize(selection, ids);
       if (count > 0) {
@@ -120,7 +125,7 @@
       }
       status.textContent = 'Zrasteryzowane warstwy: ' + count;
     } catch (error) {
-      status.textContent = error.message;
+      status.classList.remove('ok');status.classList.add('error');status.textContent = error.message;
     } finally {
       setBusy(false);
     }

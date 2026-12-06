@@ -8,7 +8,7 @@ const root = new URL('../', import.meta.url);
 const launch = () => chromium.launch({headless:true, executablePath:process.env.KTX_TEST_BROWSER || undefined});
 
 test('startup reads only document identity; scans start on click, remain local and serialize document commands', async () => {
-  const harness = `<!doctype html><iframe id="plugin" src="/plugin.html" style="width:440px;height:1800px"></iframe>
+  const harness = `<!doctype html><iframe id="plugin" src="/plugin.html" style="width:440px;height:680px"></iframe>
   <script>
   window.scripts=[];
   const plugin=document.getElementById('plugin');
@@ -60,7 +60,8 @@ test('startup reads only document identity; scans start on click, remain local a
       await frame.waitForFunction(() => !!window.ktxSaveToOEGate.owner);
       assert.equal(await ui.locator('#noiseButton').isEnabled(), true);
       assert.equal(await ui.locator('#' + (prefix === 'rasterize' ? 'layerCleaner' : 'rasterize') + 'Scan').isEnabled(), true);
-      await ui.locator('#noiseButton').click();
+      // The selection dialog owns pointer focus; verify the independent tool handler and export queue without dismissing it.
+      await ui.locator('#noiseButton').evaluate(button=>button.click());
       await frame.evaluate(() => window.postScript('app.echoToOE("QUEUED_DOCUMENT_COMMAND");'));
       await ui.locator('#' + prefix + 'Status').filter({hasText:'Brak otwartego dokumentu'}).waitFor();
       await page.waitForFunction(expected => scripts.filter(script => !script.includes('KTX_RASTERIZE_POSITION|')).length === expected, before + 2);
@@ -101,27 +102,29 @@ test('Rasteryzuj keeps its session position until a verified positive result, an
         observer.observe(originalParent, {childList:true});
       });
       await page.addScriptTag({content:code});
+      await page.evaluate(()=>{window.moves=0;});
     }
-    const top = () => page.evaluate(() => document.querySelector('.wrap > .section').contains(document.getElementById('rasterize')));
+    const top = () => page.evaluate(() => (document.querySelector('#layersTools').firstElementChild.id==='rasterize'));
     const restored = () => page.evaluate(() => {
       const element=document.getElementById('rasterize');
       return element.parentElement===originalParent && element.nextElementSibling===originalNext && element.previousElementSibling.id==='layerCleaner';
     });
     const open = page.locator('#rasterizeScan'), apply = page.locator('#rasterizeApply');
     const status = page.locator('#rasterizeStatus');
+    async function scan(){if(await page.locator('#rasterizePanel').evaluate(n=>n.open))await page.locator('#rasterizeClose').click();await open.click();}
     await fresh();
     assert.equal(await top(), true);
     assert.equal(await page.evaluate(() => scanCalls), 0);
-    await open.click();
+    await scan();
     assert.equal(await top(), true);
     await page.locator('#rasterizeCancel').click();
     assert.equal(await top(), true);
     await page.evaluate(() => {candidateCount=0;});
-    await open.click();
+    await scan();
     await status.getByText('Nie znaleziono warstw do rasteryzacji.', {exact:true}).waitFor();
     assert.equal(await top(), true);
     await page.evaluate(() => {candidateCount=3;});
-    await open.click();
+    await scan();
     for (const checkbox of await page.locator('#rasterizeList input').all()) await checkbox.uncheck();
     assert.equal(await apply.isEnabled(), false);
     assert.equal(await top(), true);
@@ -131,23 +134,23 @@ test('Rasteryzuj keeps its session position until a verified positive result, an
     await page.evaluate(() => finishRasterize(0));
     await status.getByText('Zrasteryzowane warstwy: 0', {exact:true}).waitFor();
     assert.equal(await top(), true);
-    await open.click(); await apply.click();
+    await scan(); await apply.click();
     await page.evaluate(() => failRasterize(Error('Błąd przed zmianą')));
     await status.getByText('Błąd przed zmianą', {exact:true}).waitFor();
     assert.equal(await top(), true);
-    await open.click(); await apply.click();
+    await scan(); await apply.click();
     await page.evaluate(() => finishRasterize(1));
     await status.getByText('Zrasteryzowane warstwy: 1', {exact:true}).waitFor();
     assert.equal(await restored(), true);
     assert.equal(await page.evaluate(() => moves), 1);
-    await open.click(); await apply.click();
+    await scan(); await apply.click();
     await page.evaluate(() => finishRasterize(3));
     await status.getByText('Zrasteryzowane warstwy: 3', {exact:true}).waitFor();
     assert.equal(await restored(), true);
     assert.equal(await page.evaluate(() => moves), 1);
     await fresh();
     assert.equal(await top(), true);
-    await open.click(); await apply.click();
+    await scan(); await apply.click();
     await page.evaluate(() => finishRasterize(3));
     await status.getByText('Zrasteryzowane warstwy: 3', {exact:true}).waitFor();
     assert.equal(await restored(), true);

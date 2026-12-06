@@ -30,7 +30,7 @@ async function main(){
   const state=()=>exec(readState.replace('return out;','return {layers:out,active:+d.activeLayer.id,history:+d.historyStates.length};'));
   const exports=()=>page.evaluate(()=>contrastScripts.filter(s=>s.includes('saveToOE("png")')).length);
   const sent=()=>page.evaluate(()=>contrastScripts.filter(s=>!s.includes('KTX_RASTERIZE_POSITION|')).length);
-  const open=async()=>{await ui.locator('#contrastCheckOpen').click();await ui.locator('#contrastModal').waitFor();};
+  const open=async()=>{await ui.locator('#contrastCheckOpen').click();await ui.locator('#contrastModal').waitFor();await ui.locator('#contrastModal').evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished.catch(()=>{}))));};
   const close=async()=>{await ui.locator('#contrastClose').click();await frame.waitForFunction(()=>!document.getElementById('contrastImage').hasAttribute('src'));};
   const layout=()=>frame.evaluate(()=>{const b=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {modal:b('contrastModal'),stage:b('contrastStage'),image:b('contrastImage'),controls:b('contrastOriginal')};});
   const signature=()=>frame.evaluate(async()=>{const b=await(await fetch(document.getElementById('contrastImage').src)).arrayBuffer();return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b))).join(',');});
@@ -45,7 +45,7 @@ async function main(){
     addEventListener('message',receive);parent.postMessage('app.echoToOE('+JSON.stringify(marker)+');app.activeDocument.saveToOE('+JSON.stringify(format)+');','https://www.photopea.com');
   }),format);
   const pixels=()=>frame.evaluate(async()=>{const bytes=await(await fetch(document.getElementById('contrastImage').src)).arrayBuffer(),bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'})),c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const x=c.getContext('2d');x.drawImage(bitmap,0,0);const d=x.getImageData(0,0,c.width,c.height).data,hist=new Map();let colored=0,changed=0,opaque=0;for(let i=0;i<d.length;i+=4)if(d[i+3]){opaque++;hist.set(d[i],(hist.get(d[i])||0)+1);if(d[i]!==d[i+1]||d[i]!==d[i+2])colored++;if(window.previousContrastPixels&&previousContrastPixels.length===d.length&&previousContrastPixels[i]!==d[i])changed++;}window.previousContrastPixels=new Uint8Array(d);return {palette:[...hist.keys()].sort((a,b)=>a-b),hist:[...hist],colored,opaque,difference:changed/opaque};});
-  assert.equal(await exports(),0);await ui.locator('#checkPreviewSection summary').click();assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
+  assert.equal(await exports(),0);await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
   // A real colored thumbnail is checked before the structured PSD fixtures.
   for(let i=0;i<60;i++){
     try{if(await exec('return app.documents.length>0;'))break;}

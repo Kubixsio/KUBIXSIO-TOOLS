@@ -16,7 +16,7 @@ test('Grayscale Check: actual rendered pixels, one snapshot, read-only state and
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.KTX_TEST_BROWSER||undefined});
-  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage({viewport:{width:1000,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port);
   const frame=page.frames().find(f=>f.url().endsWith('/plugin.html'));await frame.waitForLoadState('domcontentloaded');
@@ -29,7 +29,7 @@ test('Grayscale Check: actual rendered pixels, one snapshot, read-only state and
   const pixel=async()=>frame.evaluate(async bytes=>{const bitmap=await createImageBitmap(new Blob([Uint8Array.from(bytes)],{type:'image/png'}));const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const x=c.getContext('2d');x.drawImage(bitmap,0,0);return Array.from(x.getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data);},Array.from(await image.screenshot()));
   await t.test('startup has no snapshot or grayscale work; all five checks are active',async()=>{
     assert.equal(await exports(),0);assert.equal(await image.getAttribute('src'),null);assert.equal(await image.getAttribute('class'),null);
-    await ui.locator('#checkPreviewSection summary').click();assert.equal(await ui.locator('#grayscaleCheckOpen').isEnabled(),true);
+    await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});assert.equal(await ui.locator('#grayscaleCheckOpen').isEnabled(),true);
     assert.equal(await ui.locator('#thumbnailPreviewOpen').isEnabled(),true);
     assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
   });

@@ -7,7 +7,7 @@
   var db, pending = null, busy = false, scanning = 0, saving = null, scanFinished = null;
 
   function label(text, error) { status.textContent = text || ''; status.className = 'assets-message' + (error ? ' error' : ''); }
-  function node(tag, text, className) { var el = document.createElement(tag); el.textContent = text; if (className) el.className = className; return el; }
+  function node(tag, text, className) { var el = document.createElement(tag); if (String(text).startsWith('📁 ') && window.ktxIcons) {el.innerHTML=ktxIcons.markup('folder');el.appendChild(document.createTextNode(text.slice(3)));} else el.textContent=text; if (className) el.className=className; return el; }
   function button(text, action) { var el = node('button', text); el.type = 'button'; el.addEventListener('click', action); return el; }
   function screen(heading) { title.textContent = heading; content.replaceChildren(); label(''); }
   function send(event, extra, transfer) {

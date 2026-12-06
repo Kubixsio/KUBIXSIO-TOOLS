@@ -11,7 +11,7 @@ test('Contrast Check: luminance zones, distinct levels, original memory and snap
  const server=http.createServer(async(req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname;if(p==='/')return res.end(harness);if(!/^\/[\w.-]+$/.test(p))throw Error('Invalid path');res.setHeader('Content-Type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'text/html');res.end(await readFile(new URL(p.slice(1),root)));}catch{res.writeHead(404).end();}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
  try{
-  browser=await chromium.launch({headless:true,executablePath:process.env.KTX_TEST_BROWSER||undefined});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  browser=await chromium.launch({headless:true,executablePath:process.env.KTX_TEST_BROWSER||undefined});const page=await browser.newPage({viewport:{width:1000,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.goto('http://127.0.0.1:'+server.address().port);
   const frame=page.frames().find(f=>f.url().endsWith('/plugin.html'));await frame.waitForLoadState('domcontentloaded');
   await page.evaluate(()=>{window.bytes=function(){const c=document.createElement('canvas');c.width=doc.width;c.height=doc.height;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,c.width,0);g.addColorStop(0,'#000000');g.addColorStop(.33,'#25658c');g.addColorStop(.66,'#c7b278');g.addColorStop(1,'#ffffff');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);if(version){x.fillStyle='#bb4455';x.fillRect(0,0,c.width*.2,c.height*.2);}return Uint8Array.from(atob(c.toDataURL().split(',')[1]),v=>v.charCodeAt(0));};});
@@ -22,7 +22,7 @@ test('Contrast Check: luminance zones, distinct levels, original memory and snap
   const pixels=()=>frame.evaluate(async()=>{const bytes=await(await fetch(document.getElementById('contrastImage').src)).arrayBuffer(),bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'})),c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;const x=c.getContext('2d');x.drawImage(bitmap,0,0);const d=x.getImageData(0,0,c.width,c.height).data,hist=new Map();let colored=0;for(let i=0;i<d.length;i+=4)if(d[i+3]){hist.set(d[i],(hist.get(d[i])||0)+1);if(d[i]!==d[i+1]||d[i]!==d[i+2])colored++;}return {palette:[...hist.keys()].sort((a,b)=>a-b),hist:[...hist],colored,corner:Array.from(d.slice((c.width+1)*4,(c.width+1)*4+4)),hash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join(',')};});
   let light,medium,strong,base,messages;
   await t.test('startup performs no capture or processing; all five checks are active',async()=>{
-    assert.equal(await count(),0);assert.equal(await image.getAttribute('src'),null);await ui.locator('#checkPreviewSection summary').click();
+    assert.equal(await count(),0);assert.equal(await image.getAttribute('src'),null);await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});
     for(const id of ['thumbnailPreviewOpen','grayscaleCheckOpen','blurCheckOpen','contrastCheckOpen'])assert.equal(await ui.locator('#'+id).isEnabled(),true);
     assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);assert.equal(await ui.getByRole('button',{name:/Focus Preview/}).isEnabled(),true);
   });

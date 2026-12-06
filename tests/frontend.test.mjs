@@ -79,19 +79,20 @@ test('frontend: preview, cards, persistence, reanalysis, errors and document/exp
       await page.evaluate(() => document.getElementById('plugin').contentWindow.location.reload());
       await navigation;
       await page.frames().find(candidate => candidate.url().includes('/plugin.html')).waitForLoadState('domcontentloaded');
+      await frame.locator('#aiReviewSection').evaluate(n=>{n.open=true;});
       if (capture) await ui('Capture').click();
     }
     async function previewReady() {
       await page.waitForFunction(() => !document.getElementById('plugin').contentWindow.document.getElementById('aiReviewCapture').disabled);
     }
-    await ui('Capture').click();
+    await frame.locator('#aiReviewSection').evaluate(n=>{n.open=true;});await ui('Capture').click();
     await ui('PreviewStatus').filter({hasText: '64 × 36 px'}).waitFor();
     assert.equal(await ui('Notes').getAttribute('placeholder'), null);
     await ui('KeyInput').fill(key); await ui('SaveKey').click();
     await ui('AccessStatus').filter({hasText: 'Połączono'}).waitFor();
     assert.equal(await ui('KeyInput').inputValue(), ''); assert.equal(accessCalls, 1);
     await ui('Notes').fill('Zachowaj spokojne kolory.');
-    await ui('Capture').click(); await ui('PreviewStatus').filter({hasText: '64 × 36 px'}).waitFor();
+    await frame.locator('#aiReviewSection').evaluate(n=>{n.open=true;});await ui('Capture').click(); await ui('PreviewStatus').filter({hasText: '64 × 36 px'}).waitFor();
     await previewReady();
     assert.equal(await ui('Notes').inputValue(), 'Zachowaj spokojne kolory.');
     assert.equal(calls.length, 0, 'Refreshing the same document must preserve notes without calling AI.');
@@ -119,7 +120,7 @@ test('frontend: preview, cards, persistence, reanalysis, errors and document/exp
       {name:'Pixel A',kind:'LayerKind.NORMAL',visible:true},
       {name:'Pixel B',kind:'LayerKind.NORMAL',visible:true}
     ]; });
-    await ui('Capture').click(); await ui('PreviewStatus').filter({hasText:'64 × 36 px'}).waitFor();
+    await frame.locator('#aiReviewSection').evaluate(n=>{n.open=true;});await ui('Capture').click(); await ui('PreviewStatus').filter({hasText:'64 × 36 px'}).waitFor();
     await previewReady();
     // Flush pending IndexedDB writes by reloading the panel in the same Photopea tab.
     await reloadPanel();
@@ -156,7 +157,7 @@ test('frontend: preview, cards, persistence, reanalysis, errors and document/exp
     await ui('Score').filter({hasText:'9.2 / 10'}).waitFor();
     failure = null; await ui('KeyInput').fill(key); await ui('SaveKey').click();
     await ui('AccessStatus').filter({hasText:'Połączono'}).waitFor();
-    await page.evaluate(() => changeDocument('Other.psd')); await ui('Capture').click();
+    await page.evaluate(() => changeDocument('Other.psd')); await frame.locator('#aiReviewSection').evaluate(n=>{n.open=true;});await ui('Capture').click();
     await ui('PreviewStatus').filter({hasText:'Other.psd'}).waitFor();
     await previewReady();
     assert.equal(await ui('Result').isVisible(), false); assert.equal(await ui('Notes').inputValue(), '');
@@ -171,7 +172,7 @@ test('frontend: preview, cards, persistence, reanalysis, errors and document/exp
     await ui('AnalysisStatus').filter({hasText:'Dokument zmienił się'}).waitFor();
     assert.match(await ui('Score').innerText(), /8.6/); assert.equal(await cards.count(), 3);
     // Review capture owns the binary gate and queues scripts from existing features.
-    await ui('Capture').click();
+    await frame.locator('#aiReviewSection').evaluate(n=>{n.open=true;});await ui('Capture').click();
     const actualFrame = page.frames().find(candidate => candidate.url().includes('/plugin.html'));
     await actualFrame.waitForFunction(() => window.ktxSaveToOEGate.owner === 'ai-review');
     await actualFrame.evaluate(() => window.postScript('app.echoToOE("KTX_EXTERNAL_TEST");'));

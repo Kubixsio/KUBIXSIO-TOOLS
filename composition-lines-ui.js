@@ -14,11 +14,11 @@
   add.addEventListener('click', async () => {
     if (busy) return;
     busy = true; cross.disabled = grid.disabled = add.disabled = true;
-    status.textContent = 'Dodaję linie pomocnicze…';
+    status.classList.remove('error','ok');status.textContent = 'Dodaję linie pomocnicze…';
     try {
       await api.add(mode);
       status.textContent = 'Dodano ' + (mode === 'cross' ? 'KRZYŻ' : 'SIATKĘ') + '.';
-    } catch (error) {status.textContent = error.message;}
+    } catch (error) {status.classList.remove('ok');status.classList.add('error');status.textContent = error.message;}
     finally {busy = false; cross.disabled = grid.disabled = add.disabled = false;}
   });
 })();

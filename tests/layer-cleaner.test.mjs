@@ -224,12 +224,12 @@ test('UI: scanning never removes, cancel preserves, selection counts update, zer
     await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
     await page.goto('http://127.0.0.1:'+server.address().port);
     const start=page.locator('#layerCleanerScan'),remove=page.locator('#layerCleanerDelete'),checks=page.locator('#layerCleanerList input');
-    await start.click();assert.equal(await checks.count(),40);assert.equal(await page.locator('#layerCleanerList input:checked').count(),40);
+    if(await page.locator('#layerCleanerPanel').evaluate(n=>n.open))await page.locator('#layerCleanerClose').click();await start.click();assert.equal(await checks.count(),40);assert.equal(await page.locator('#layerCleanerList input:checked').count(),40);
     assert.equal(await remove.innerText(),'USUŃ 40 WARSTW');
     assert.deepEqual(await page.evaluate(()=>cleanerCalls.remove),[]);
     await page.locator('#layerCleanerCancel').click();assert.equal(await page.locator('#layerCleanerPanel').isVisible(),false);
     assert.deepEqual(await page.evaluate(()=>cleanerCalls.remove),[]);
-    await start.click(); await checks.nth(0).uncheck();await checks.nth(1).uncheck();
+    if(await page.locator('#layerCleanerPanel').evaluate(n=>n.open))await page.locator('#layerCleanerClose').click();await start.click(); await checks.nth(0).uncheck();await checks.nth(1).uncheck();
     assert.equal(await remove.innerText(),'USUŃ 38 WARSTW');
     assert.ok(await page.locator('#layerCleanerList').evaluate(e=>e.scrollHeight>e.clientHeight));
     assert.equal(await page.locator('#layerCleanerList img').count(),0);
@@ -240,8 +240,8 @@ test('UI: scanning never removes, cancel preserves, selection counts update, zer
     assert.deepEqual(await page.evaluate(()=>cleanerCalls.remove),[[2]]);
     assert.equal(await page.evaluate(()=>cleanerRows.some(r=>r.id===1)),true);
     assert.equal(await page.evaluate(()=>cleanerRows.some(r=>r.id===2)),false);
-    await start.click();
+    if(await page.locator('#layerCleanerPanel').evaluate(n=>n.open))await page.locator('#layerCleanerClose').click();await start.click();
     await mkdir(new URL('test-results/',root),{recursive:true});
-    await page.locator('#layerCleaner').screenshot({path:new URL('test-results/020-cleaner-ui.png',root).pathname.replace(/^\/(?=[A-Za-z]:)/,'')});
+    await page.locator('#layerCleanerPanel').screenshot({path:new URL('test-results/020-cleaner-ui.png',root).pathname.replace(/^\/(?=[A-Za-z]:)/,'')});
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 });

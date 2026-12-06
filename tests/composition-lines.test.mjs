@@ -117,7 +117,7 @@ test('line controls are idle on startup, prevent duplicate operations and leave 
     await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link\b[^>]*>/g,'').replace(/<img\b[^>]*>/g,''));
     await page.evaluate(()=>{window.calls=[];window.ktxCompositionLines={add(mode){calls.push(mode);return new Promise(resolve=>{window.finishLines=resolve;});}};});
     await page.addScriptTag({content:await readFile(new URL('../composition-lines-ui.js',import.meta.url),'utf8')});
-    assert.deepEqual(await page.evaluate(()=>calls),[]);
+    await page.locator('#compositionLines').evaluate(n=>{n.open=true;});assert.deepEqual(await page.evaluate(()=>calls),[]);
     assert.equal(await page.locator('#compositionLines button').count(),3);
     assert.equal(await page.locator('#compositionLines input, #compositionLines select').count(),0);
     await page.locator('#compositionLinesGrid').click();
