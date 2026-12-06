@@ -31,7 +31,7 @@ async function main(){
   const state=()=>exec(readState.replace('return out;','return {layers:out,active:+d.activeLayer.id,history:+d.historyStates.length};'));
   const exports=()=>page.evaluate(()=>focusScripts.filter(s=>s.includes('saveToOE("png")')).length);
   const sent=()=>page.evaluate(()=>focusScripts.filter(s=>!s.includes('KTX_RASTERIZE_POSITION|')).length);
-  const open=async()=>{await frame.evaluate(()=>{window.focusStart=performance.now();window.focusReadyMs=null;const modal=document.getElementById('focusModal'),observer=new MutationObserver(()=>{if(modal.open){window.focusReadyMs=performance.now()-window.focusStart;observer.disconnect();}});observer.observe(modal,{attributes:true,attributeFilter:['open']});document.getElementById('focusPreviewOpen').click();});await ui.locator('#focusModal').waitFor();};
+  const open=async()=>{await frame.evaluate(()=>{window.focusStart=performance.now();window.focusReadyMs=null;const modal=document.getElementById('focusModal'),observer=new MutationObserver(()=>{if(modal.open){window.focusReadyMs=performance.now()-window.focusStart;observer.disconnect();}});observer.observe(modal,{attributes:true,attributeFilter:['open']});document.getElementById('focusPreviewOpen').click();});await ui.locator('#focusModal').waitFor();await ui.locator('#focusModal').evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished.catch(()=>{}))));};
   const close=async()=>{await ui.locator('#focusClose').click();await frame.waitForFunction(()=>!document.getElementById('focusImage').hasAttribute('src'));};
   const layout=()=>frame.evaluate(()=>{const b=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {modal:b('focusModal'),stage:b('focusStage'),image:b('focusImage'),controls:b('focusOriginal')};});
   const signature=()=>frame.evaluate(async()=>{const b=await(await fetch(document.getElementById('focusImage').src)).arrayBuffer();return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b))).join(',');});
@@ -48,7 +48,7 @@ async function main(){
   const probe=()=>frame.evaluate(()=>({jobs:focusProbe.jobs,workers:focusProbe.workers,maps:focusProbe.maps.length}));
   const mapHash=()=>ui.locator('#focusHeatmap').evaluate(c=>c.toDataURL());
   const registration=async(w,h)=>{const p=await frame.evaluate(()=>{const box=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {image:box('focusImage'),heat:box('focusHeatmap'),stage:box('focusStage')};});assert.deepEqual(p.heat,p.image);assert.ok(Math.abs(p.image.width/p.image.height-w/h)<.001);assert.ok(p.image.width<=p.stage.width&&p.image.height<=p.stage.height);return p;};
-  assert.equal(await exports(),0);assert.deepEqual(await probe(),{jobs:0,workers:0,maps:0});await ui.locator('#checkPreviewSection summary').click();assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
+  assert.equal(await exports(),0);assert.deepEqual(await probe(),{jobs:0,workers:0,maps:0});await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
   for(let i=0;i<60;i++){
     try{if(await exec('return app.documents.length>0;'))break;}
     catch(error){if(!/Execution context was destroyed|Frame was detached/.test(String(error)))throw error;frame=await(await page.locator('iframe[src="'+plugin+'"]').elementHandle()).contentFrame();await frame.waitForLoadState('domcontentloaded');}

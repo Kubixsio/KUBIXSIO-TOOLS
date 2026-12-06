@@ -35,7 +35,7 @@ async function main() {
     await page.goto('https://www.photopea.com/#'+encodeURIComponent(JSON.stringify(config)));
     await page.getByRole('button',{name:'KUT',exact:true}).click({timeout:60000});
     const ui=page.frameLocator('iframe[src="'+plugin+'"]');
-    await ui.locator('#compositionLinesAdd').waitFor();
+    await ui.locator('#compositionLines').waitFor();await ui.locator('#compositionLines').evaluate(n=>{n.open=true;});await ui.locator('#compositionLinesAdd').waitFor();
     const frame=page.frames().find(f=>f.url()===plugin);
     await frame.waitForFunction(()=>window.ktxCompositionLines&&window.ktxRasterizeTest);
     const exec=(script,format)=>frame.evaluate(([script,format])=>window.ktxRasterizeTest(script,format),[script,format]);
@@ -46,6 +46,7 @@ async function main() {
       }});
     });
     async function add(mode) {
+      await ui.locator('#compositionLines').evaluate(n=>{n.open=true;});
       await ui.locator(mode==='cross'?'#compositionLinesCross':'#compositionLinesGrid').click();
       await frame.evaluate(()=>{window.lastLinesReply=null;});
       await ui.locator('#compositionLinesAdd').click();
@@ -126,10 +127,10 @@ async function main() {
         assert.deepEqual(pixelAfter.bounds,[pixelBefore.bounds[0]+1,pixelBefore.bounds[1],pixelBefore.bounds[2]+1,pixelBefore.bounds[3]]);
         assert.deepEqual(movingAfter.layers.find(l=>l.id===helperId).bounds,lockedBefore.layers[0].bounds);
         report.checks.push('Real Move-tool keyboard actions leave the locked helper fixed, while the original pixel layer moves by one pixel.');
-        await ui.locator('#aiReviewCapture').click();
+        await ui.locator('#aiReviewSection').evaluate(n=>{n.open=true;});await ui.locator('#aiReviewCapture').click();
         await frame.waitForFunction(()=>{const image=document.getElementById('aiReviewPreviewImage');return !image.hidden&&image.naturalWidth===1280&&image.naturalHeight===720;});
         await ui.locator('#aiReviewNotes').fill('Regresja 0.4.0 — bez analizy AI.');
-        await ui.locator('#aiReviewCapture').click();
+        await ui.locator('#aiReviewSection').evaluate(n=>{n.open=true;});await ui.locator('#aiReviewCapture').click();
         await frame.waitForFunction(()=>!document.getElementById('aiReviewCapture').disabled);
         assert.equal(await ui.locator('#aiReviewNotes').inputValue(),'Regresja 0.4.0 — bez analizy AI.');
         report.checks.push('Ocena AI captures the real 1280×720 PNG and preserves notes after refresh, without any AI request.');

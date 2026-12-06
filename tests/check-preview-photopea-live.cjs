@@ -41,7 +41,7 @@ async function main(){
   const layout=()=>frame.evaluate(()=>{const rect=id=>{const b=document.getElementById(id).getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};};return {image:rect('checkPreviewImage'),stage:rect('checkPreviewStage'),modal:rect('checkPreviewModal'),navigation:rect('checkPreviewLeft')};});
   const stable=()=>frame.waitForFunction(()=>!document.getElementById('checkPreviewImage').getAnimations().some(a=>a.playState==='running'));
   const close=async()=>{await ui.locator('#checkPreviewClose').click();await frame.waitForFunction(()=>!document.getElementById('checkPreviewImage').hasAttribute('src'));};
-  await ui.locator('#checkPreviewSection summary').click();
+  await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});
   assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
   await exec("var d=app.documents.add(1280,720,72,'Historia podglądu');var l=d.artLayers.add();l.name='Próba historii';return true;");
   const simpleHistoryBefore=await history();assert.ok(simpleHistoryBefore.length<20);

@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
-<head>
+<html lang="pl"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KUBIXSIO TOOLS</title>
@@ -9,123 +8,33 @@
 <link rel="stylesheet" href="ai-review.css?v=0.0.1">
 <link rel="stylesheet" href="layer-cleaner.css?v=0.2.0">
 <link rel="stylesheet" href="check-preview.css?v=0.5.4">
-<style>
-  .guide-thumb{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border);cursor:zoom-in;transition:filter .15s ease,transform .15s ease}
-  .guide-thumb:hover{filter:brightness(1.08)}
-  .guide-thumb:active{transform:scale(.995)}
-  .guide-lightbox{position:fixed;inset:0;width:100%;height:100%;z-index:99999;display:none;overflow:hidden;background:rgba(5,8,13,.97);backdrop-filter:blur(4px);box-sizing:border-box}
-  .guide-lightbox.open{display:block}
-  .guide-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-  .guide-stage img{display:block;width:auto;height:auto;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);border-radius:12px;border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 55px rgba(0,0,0,.55);transform-origin:center center;will-change:transform;cursor:grab;-webkit-user-drag:none;user-drag:none;image-rendering:auto}
-  .guide-stage.dragging img{cursor:grabbing}
-  .guide-close{position:fixed;top:14px;right:14px;z-index:100000;width:42px;height:42px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid rgba(255,255,255,.20);border-radius:10px;background:rgba(20,24,31,.88);color:#fff;font-family:Arial,sans-serif;font-size:30px;font-weight:400;line-height:1;padding:0;margin:0;cursor:pointer;backdrop-filter:blur(6px);overflow:hidden}
-  .guide-close:hover{background:#292f3a}
-  #rasterizeApply{background:var(--accent);border-color:transparent}
-  #rasterize button:disabled{opacity:.45;cursor:default}
-  #rasterize .cleaner-row{grid-template-columns:16px minmax(0,1fr)}
-  html.guide-open,body.guide-open{overflow:hidden!important;width:100%!important;height:100%!important}
-</style>
-</head>
+
+<link rel="stylesheet" href="ui-redesign.css?v=1.0.0"><link rel="icon" type="image/png" href="brand-logo.png"></head>
 <body>
-<div class="wrap">
-  <div class="head"><div class="logo">K</div><div><h1>KUBIXSIO TOOLS</h1><div class="sub">Szybkie narzędzia do Photopea</div></div></div>
-  <div class="section"><p class="section-title">POSTAĆ</p><div class="grid"><button type="button" onclick="runCharacterAuto()">✦ AUTO OBRÓBKA POSTACI<span class="hint">Camera Raw • krawędzie • Linear Dodge • maska</span></button></div></div>
-  <div class="section"><p class="section-title">EFEKTY FINALNE</p><div class="grid">
-    <button type="button" onclick="runBloom()">✨ BLOOM<span class="hint">Scalona kopia • Gaussian Blur 10 px • Screen 20%</span></button>
-    <button type="button" onclick="runSharpen()">◈ SHARPEN<span class="hint">Scalona kopia • High Pass 2 px • Overlay 55%</span></button>
-    <button type="button" onclick="runVignette()">◉ WINIETA<span class="hint">Nakładka SVG • 20% • moc regulujesz kryciem</span></button>
-    <button type="button" onclick="runFinalLook()">◐ FINAL LOOK<span class="hint">Krzywe: 66→67 i 181→193 • grupa 70%</span></button>
-    <div>
-      <button type="button" onclick="toggleNoisePanel()" id="noiseButton" aria-expanded="false">▧ SZUM<span id="noiseHint" class="hint">Kliknij, aby ustawić • 5% / 80% • mono ON</span></button>
-      <div id="noiseControls" class="noise-controls">
-        <div class="noise-row"><span>Ilość szumu</span><div class="noise-adjust"><button type="button" class="mini" onclick="changeNoiseAmount(-1)">−</button><span id="noiseAmountValue" class="noise-value">5%</span><button type="button" class="mini" onclick="changeNoiseAmount(1)">+</button></div></div>
-        <div class="noise-row"><span>Krycie</span><div class="noise-adjust"><button type="button" class="mini" onclick="changeNoiseOpacity(-5)">−</button><span id="noiseOpacityValue" class="noise-value">80%</span><button type="button" class="mini" onclick="changeNoiseOpacity(5)">+</button></div></div>
-        <div class="noise-row"><span>Monochromatyczny</span><button type="button" id="noiseMonoToggle" class="noise-toggle on" onclick="toggleNoiseMonochromatic()">WŁ.</button></div>
-        <button type="button" class="noise-done" onclick="runNoise()">GOTOWE</button>
-      </div>
-    </div>
-  </div></div>
-  <div class="section" id="compositionLines">
-    <p class="section-title">LINIE POMOCNICZE</p>
-    <div class="grid">
-      <div class="watermark-modes" role="group" aria-label="Wariant linii pomocniczych">
-        <button type="button" id="compositionLinesCross" aria-pressed="true">KRZYŻ</button>
-        <button type="button" id="compositionLinesGrid" aria-pressed="false">SIATKA</button>
-      </div>
-      <button type="button" id="compositionLinesAdd">DODAJ LINIE</button>
-      <p id="compositionLinesStatus" class="cleaner-status" role="status" aria-live="polite"></p>
-    </div>
-  </div>
-  <details class="section check-preview-section" id="checkPreviewSection">
-    <summary class="section-title">CHECK &amp; PREVIEW</summary>
-    <div class="check-preview-list">
-      <button type="button" id="thumbnailPreviewOpen">Thumbnail Preview</button>
-      <button type="button" id="grayscaleCheckOpen">Grayscale Check</button>
-      <button type="button" id="blurCheckOpen">Blur Check</button>
-      <button type="button" id="contrastCheckOpen">Contrast Check</button>
-      <button type="button" id="focusPreviewOpen">Focus Preview</button>
-      <p id="focusStatus" role="status"></p>
-      <p id="checkPreviewStatus" role="status" aria-live="polite"></p>
-      <p id="grayscaleStatus" role="status" aria-live="polite"></p>
-      <p id="blurStatus" role="status" aria-live="polite"></p>
-      <p id="contrastStatus" role="status" aria-live="polite"></p>
-    </div>
-  </details>
-  <div class="section"><p class="section-title">DODATKI</p><div class="grid">
-    <div id="layerCleaner">
-      <button type="button" id="layerCleanerScan" aria-expanded="false" aria-controls="layerCleanerPanel">⌫ LAYER CLEANER<span class="hint">Skanuj warstwy i wybierz, co usunąć</span></button>
-      <div id="layerCleanerPanel" class="cleaner-panel" hidden>
-        <p id="layerCleanerStatus" class="cleaner-status" role="status" aria-live="polite"></p>
-        <div id="layerCleanerList" class="cleaner-list" role="group" aria-label="Warstwy do usunięcia"></div>
-        <div class="cleaner-actions">
-          <button type="button" id="layerCleanerCancel">ANULUJ</button>
-          <button type="button" id="layerCleanerDelete" disabled>USUŃ 0 WARSTW</button>
-        </div>
-      </div>
-    </div>
-    <div id="rasterize">
-      <button type="button" id="rasterizeScan" aria-expanded="false" aria-controls="rasterizePanel">▧ RASTERYZUJ<span class="hint">Wybierz Smart Objecty do rasteryzacji</span></button>
-      <div id="rasterizePanel" class="cleaner-panel" hidden>
-        <p id="rasterizeStatus" class="cleaner-status" role="status"></p>
-        <div id="rasterizeList" class="cleaner-list" role="group" aria-label="Warstwy do rasteryzacji"></div>
-        <div class="cleaner-actions">
-          <button id="rasterizeCancel" type="button">ANULUJ</button>
-          <button id="rasterizeApply" type="button" disabled>RASTERYZUJ 0 WARSTW</button>
-        </div>
-      </div>
-    </div>
-    <details class="watermark-section" id="watermarkSection">
-      <summary>⌘ WATERMARK<span class="hint">Wybierz tryb i krycie</span></summary>
-      <div class="watermark-controls">
-        <div class="watermark-modes" role="group" aria-label="Tryb watermarka">
-          <button type="button" id="watermarkCorner" aria-pressed="true">W ROGU</button>
-          <button type="button" id="watermarkFull" aria-pressed="false">NA CAŁOŚĆ</button>
-        </div>
-        <label for="watermarkOpacity">Krycie <output id="watermarkOpacityValue" for="watermarkOpacity">70%</output></label>
-        <input id="watermarkOpacity" type="range" min="0" max="100" step="5" value="70">
-        <button type="button" id="watermarkAdd" onclick="runWatermark()">DODAJ WATERMARK</button>
-      </div>
-    </details>
-    <div>
-      <button type="button" id="folderButton" onclick="toggleFolderPanel()" aria-expanded="false" aria-controls="folderControls">▣ FOLDERUJ<span class="hint">Zaznacz warstwy i wybierz sposób grupowania</span></button>
+<div class="wrap"><header class="head"><img class="brand-logo" decoding="async" src="brand-logo.png" alt="Logo Kubixsio Tools" width="38" height="38"><div class="brand-copy"><h1>Kubixsio Tools</h1><p>CREATIVE TOOLKIT</p></div><span class="version-badge">v1.0.0</span></header><section class="section toolkit-group" id="layersSection"><h2 class="section-title">WARSTWY</h2><div class="tool-list" id="layersTools"><div id="layerCleaner">
+      <button type="button" id="layerCleanerScan" aria-expanded="false" aria-controls="layerCleanerPanel" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 6 6-11 11H5l-3-3L15 3ZM8 10l6 6M10 20h12"></path></svg><span class="tool-copy"><span class="tool-name">Layer Cleaner</span><span class="hint">Porządkowanie zbędnych warstw</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      
+    </div><div id="rasterize">
+      <button type="button" id="rasterizeScan" aria-expanded="false" aria-controls="rasterizePanel" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 12 9 5 9-5M3 16l9 5 9-5"></path></svg><span class="tool-copy"><span class="tool-name">Rasteryzuj</span><span class="hint">Smart Objecty → warstwy pikselowe</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      
+    </div></div><div class="folder-module">
+      <button type="button" id="folderButton" onclick="toggleFolderPanel()" aria-expanded="false" aria-controls="folderControls" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h6l2 2h10v13H3V7Z"></path></svg><span class="tool-copy"><span class="tool-name">Folderuj</span><span class="hint">Grupowanie zaznaczonych warstw</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
       <div id="folderControls" class="folder-controls">
         <button type="button" onclick="runFolderizeSeparate()">Każdą warstwę osobno<span class="hint">Osobny folder nazwany jak warstwa</span></button>
         <button type="button" onclick="runFolderizeTogether()">Wszystkie do jednego folderu<span class="hint">Jeden folder ze wszystkimi zaznaczonymi</span></button>
       </div>
-    </div>
-  </div></div>
-  <div class="section">
-    <p class="section-title">ASSETS</p>
-    <button type="button" id="assetsEntry" aria-expanded="false" aria-controls="assetsHome">▣ ASSETS<span class="hint">Lokalne biblioteki assetów</span></button>
+    </div><div class="assets-module">
+    
+    <button type="button" id="assetsEntry" aria-expanded="false" aria-controls="assetsHome" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h6l2 2h10v13H3V7Z"></path></svg><span class="tool-copy"><span class="tool-name">ASSETS</span><span class="hint">Twoje lokalne biblioteki</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
     <div id="assetsHome" class="assets-stack assets-hidden" style="margin-top:9px">
       <button type="button" id="assetsAdd">DODAJ FOLDER</button>
       <button type="button" id="assetsSearch">SZUKAJ ZASOBÓW</button>
       <button type="button" id="assetsSave">ZAPISZ DO ASSETS</button>
     </div>
     <div id="assetsBrowser" class="assets-hidden">
-      <button type="button" id="assetsBack" class="assets-back">← ASSETS</button>
+      <button type="button" id="assetsBack" class="assets-back"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"></path></svg><span>ASSETS</span></button>
       <div id="assetsOverview">
-        <button type="button" id="assetsQuickToggle" class="assets-back" aria-expanded="false">☆ Ostatnie i ulubione ▾</button>
+        <button type="button" id="assetsQuickToggle" class="assets-back" aria-expanded="false"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z"></path></svg><span>Ostatnie i ulubione</span></button>
         <div id="assetsQuickLists" class="assets-hidden">
           <div id="assetsFavorites"></div>
           <div id="assetsRecent"></div>
@@ -134,7 +43,7 @@
         <div class="assets-list-head">
           <p class="assets-subtitle">TWOJE BIBLIOTEKI</p>
           <div class="assets-sort">
-            <button type="button" id="assetsLibrarySortButton" class="assets-sort-button" title="Sortowanie" aria-label="Sortowanie bibliotek" aria-haspopup="menu" aria-expanded="false">⇅</button>
+            <button type="button" id="assetsLibrarySortButton" class="assets-sort-button" title="Sortowanie" aria-label="Sortowanie bibliotek" aria-haspopup="menu" aria-expanded="false"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"></path></svg></button>
             <div id="assetsLibrarySortMenu" class="assets-sort-menu assets-hidden" role="menu">
               <button type="button" data-assets-sort="alpha" role="menuitem">Alfabetycznie</button>
               <button type="button" data-assets-sort="newest" role="menuitem">Najnowsze</button>
@@ -150,7 +59,7 @@
           <strong id="assetsLibraryTitle"></strong>
           <div class="assets-view-actions">
             <div class="assets-sort">
-              <button type="button" id="assetsDirectorySortButton" class="assets-sort-button" title="Sortowanie" aria-label="Sortowanie folderów i plików" aria-haspopup="menu" aria-expanded="false">⇅</button>
+              <button type="button" id="assetsDirectorySortButton" class="assets-sort-button" title="Sortowanie" aria-label="Sortowanie folderów i plików" aria-haspopup="menu" aria-expanded="false"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"></path></svg></button>
               <div id="assetsDirectorySortMenu" class="assets-sort-menu assets-hidden" role="menu">
                 <button type="button" data-assets-sort="alpha" role="menuitem">Alfabetycznie</button>
                 <button type="button" data-assets-sort="newest" role="menuitem">Najnowsze</button>
@@ -179,15 +88,53 @@
       </div>
     </div>
     <p id="assetsMessage" class="assets-message" role="status"></p>
-  </div>
-  <div class="section">
-    <div id="aiReview" class="ai-review-stack" aria-labelledby="aiReviewTitle">
-      <h2 id="aiReviewTitle" class="section-title">OCENA AI</h2>
-      <div class="ai-review-preview">
-        <img id="aiReviewPreviewImage" alt="Aktualna miniaturka" hidden>
-        <p id="aiReviewPreviewEmpty" class="ai-review-preview-empty">Podgląd miniaturki</p>
+  </div></section><section class="section toolkit-group" id="compositionSection"><h2 class="section-title">KOMPOZYCJA I EKSPORT</h2><details class="module" id="compositionLines"><summary class=""><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M12 3v18M3 12h18"></path></svg><span>Linie pomocnicze</span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"></path></svg></summary><div class="module-body"><div class="grid">
+      <div class="watermark-modes" role="group" aria-label="Wariant linii pomocniczych">
+        <button type="button" id="compositionLinesCross" aria-pressed="true"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M12 3v18M3 12h18"></path></svg><span>KRZYŻ</span></button>
+        <button type="button" id="compositionLinesGrid" aria-pressed="false"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18M15 3v18M3 9h18M3 15h18"></path></svg><span>SIATKA</span></button>
       </div>
-      <button type="button" id="aiReviewCapture">ODŚWIEŻ PODGLĄD</button>
+      <button type="button" id="compositionLinesAdd">DODAJ LINIE</button>
+      <p id="compositionLinesStatus" class="cleaner-status" role="status" aria-live="polite"></p>
+    </div></div></details><details class="module watermark-section" id="watermarkSection">
+      <summary><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4-4 16h18L17 4M5 13h14M9 4h6"></path></svg><span>Watermark</span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"></path></svg></summary>
+      <div class="watermark-controls module-body">
+        <div class="watermark-modes" role="group" aria-label="Tryb watermarka">
+          <button type="button" id="watermarkCorner" aria-pressed="true"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M14 15h4v2h-4Z"></path></svg><span>W ROGU</span></button>
+          <button type="button" id="watermarkFull" aria-pressed="false"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 3l6 6M21 3l-6 6M3 21l6-6M21 21l-6-6"></path></svg><span>NA CAŁOŚĆ</span></button>
+        </div>
+        <label for="watermarkOpacity">Krycie <output id="watermarkOpacityValue" for="watermarkOpacity">70%</output></label>
+        <input id="watermarkOpacity" type="range" min="0" max="100" step="5" value="70">
+        <button type="button" id="watermarkAdd" onclick="runWatermark()">DODAJ WATERMARK</button>
+      </div>
+    </details><div class="finishing-tools"><p class="group-subtitle">WYKOŃCZENIE</p><button type="button" onclick="runCharacterAuto()" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2"></path></svg><span class="tool-copy"><span class="tool-name">Auto obróbka postaci</span><span class="hint">Światło, kontury i wykończenie</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button><div class="effects-grid"><button type="button" onclick="runBloom()" class="effect-button"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2m-3-7-1 1M6 18l-1 1M5 5l1 1m12 12 1 1"></path></svg><span>Bloom</span></button><button type="button" onclick="runSharpen()" class="effect-button"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 18H2L12 3Z"></path><path d="M12 3v18"></path></svg><span>Sharpen</span></button><button type="button" onclick="runVignette()" class="effect-button"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><ellipse cx="12" cy="12" rx="6" ry="5"></ellipse></svg><span>Winieta</span></button><button type="button" onclick="runFinalLook()" class="effect-button"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M12 4v16M20 4v16M1 8h6M9 16h6M17 10h6"></path></svg><span>Final Look</span></button></div><div class="noise-module">
+      <button type="button" onclick="toggleNoisePanel()" id="noiseButton" aria-expanded="false" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r=".5"></circle><circle cx="12" cy="5" r=".5"></circle><circle cx="18" cy="7" r=".5"></circle><circle cx="5" cy="13" r=".5"></circle><circle cx="12" cy="12" r=".5"></circle><circle cx="19" cy="14" r=".5"></circle><circle cx="7" cy="19" r=".5"></circle><circle cx="14" cy="18" r=".5"></circle></svg><span class="tool-copy"><span class="tool-name">Szum</span><span class="hint">Ustaw ilość i krycie</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      <div id="noiseControls" class="noise-controls">
+        <div class="noise-row"><span>Ilość szumu</span><div class="noise-adjust"><button type="button" class="mini" onclick="changeNoiseAmount(-1)">−</button><span id="noiseAmountValue" class="noise-value">5%</span><button type="button" class="mini" onclick="changeNoiseAmount(1)">+</button></div></div>
+        <div class="noise-row"><span>Krycie</span><div class="noise-adjust"><button type="button" class="mini" onclick="changeNoiseOpacity(-5)">−</button><span id="noiseOpacityValue" class="noise-value">80%</span><button type="button" class="mini" onclick="changeNoiseOpacity(5)">+</button></div></div>
+        <div class="noise-row"><span>Monochromatyczny</span><button type="button" id="noiseMonoToggle" class="noise-toggle on" onclick="toggleNoiseMonochromatic()">WŁ.</button></div>
+        <button type="button" class="noise-done" onclick="runNoise()">GOTOWE</button>
+      </div>
+    </div></div><button class="guide-reference" type="button" onclick="openGuideLightbox()"><img id="guideThumb" class="guide-thumb" src="https://kubixsio.github.io/KUBIXSIO-TOOLS/obrobkaporadnik-hq.webp?v=78" alt="Ściąga światła i cienia" title="Kliknij, aby powiększyć"><span class="tool-copy"><span class="tool-name">Ściąga światła i cienia</span><span class="hint">Otwórz referencję</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button></section><details class="section toolkit-group diagnostic-group" id="checkPreviewSection" open="">
+    <summary class="section-title"><span class="section-title">CHECK &amp; PREVIEW</span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"></path></svg></summary>
+    <div class="check-preview-list">
+      <button type="button" id="thumbnailPreviewOpen" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="m3 16 6-6 4 4 3-3 5 5"></path><circle cx="16" cy="8" r="1"></circle></svg><span class="tool-copy"><span class="tool-name">Thumbnail Preview</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      <button type="button" id="grayscaleCheckOpen" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v18"></path><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"></path></svg><span class="tool-copy"><span class="tool-name">Grayscale Check</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      <button type="button" id="blurCheckOpen" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="6" opacity=".55"></circle><circle cx="12" cy="12" r="9" opacity=".25"></circle></svg><span class="tool-copy"><span class="tool-name">Blur Check</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      <button type="button" id="contrastCheckOpen" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4h5v16ZM9 20V8h5v12ZM14 20V12h6v8Z"></path></svg><span class="tool-copy"><span class="tool-name">Contrast Check</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      <button type="button" id="focusPreviewOpen" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2"></circle><path d="M12 1v3M12 20v3M1 12h3M20 12h3"></path></svg><span class="tool-copy"><span class="tool-name">Focus Preview</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
+      <p id="focusStatus" role="status"></p>
+      <p id="checkPreviewStatus" role="status" aria-live="polite"></p>
+      <p id="grayscaleStatus" role="status" aria-live="polite"></p>
+      <p id="blurStatus" role="status" aria-live="polite"></p>
+      <p id="contrastStatus" role="status" aria-live="polite"></p>
+    </div>
+  </details><details class="section ai-module" id="aiReviewSection"><summary class=""><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"></path></svg><span id="aiReviewTitle">Ocena AI</span><span class="ai-label">AI</span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"></path></svg></summary><div class="module-body"><div id="aiReview" class="ai-review-stack" aria-labelledby="aiReviewTitle">
+      
+      <div class="ai-review-preview">
+        <img id="aiReviewPreviewImage" alt="Aktualna miniaturka" hidden="">
+        <p id="aiReviewPreviewEmpty" class="ai-review-preview-empty"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="m3 16 6-6 4 4 3-3 5 5"></path><circle cx="16" cy="8" r="1"></circle></svg><span>Podgląd miniaturki</span></p>
+      </div>
+      <button type="button" id="aiReviewCapture" class="secondary-button"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"></path></svg><span>ODŚWIEŻ PODGLĄD</span></button>
       <p id="aiReviewPreviewStatus" class="ai-review-status" role="status"></p>
       <label class="ai-review-label" for="aiReviewNotes">Moje uwagi
         <textarea id="aiReviewNotes" class="ai-review-input" rows="3" maxlength="4000"></textarea>
@@ -198,14 +145,14 @@
         <span>Dostęp AI</span><span id="aiReviewAccessStatus">Wpisz klucz</span>
         <button type="button" id="aiReviewChangeKey">Zmień klucz</button>
       </div>
-      <form id="aiReviewKeyForm" class="ai-review-stack" hidden>
+      <form id="aiReviewKeyForm" class="ai-review-stack" hidden="">
         <label class="ai-review-label" for="aiReviewKeyInput">Prywatny klucz dostępu
-          <input id="aiReviewKeyInput" type="password" class="ai-review-input" minlength="32" maxlength="512" autocomplete="off" spellcheck="false" autocapitalize="off" required>
+          <input id="aiReviewKeyInput" type="password" class="ai-review-input" minlength="32" maxlength="512" autocomplete="off" spellcheck="false" autocapitalize="off" required="">
         </label>
         <button type="submit" id="aiReviewSaveKey">POŁĄCZ</button>
       </form>
       <p id="aiReviewPersistenceStatus" class="ai-review-status" role="status"></p>
-      <section id="aiReviewResult" class="ai-review-result" aria-label="Wynik Oceny AI" hidden>
+      <section id="aiReviewResult" class="ai-review-result" aria-label="Wynik Oceny AI" hidden="">
         <h3 id="aiReviewScore" class="ai-review-score"></h3>
         <p id="aiReviewSummary" class="ai-review-summary"></p>
         <div id="aiReviewStrengthsBlock" class="ai-review-stack">
@@ -214,52 +161,43 @@
         </div>
         <h4 id="aiReviewImprovementsTitle" class="ai-review-heading">DO POPRAWY</h4>
         <div id="aiReviewCards" class="ai-review-cards"></div>
-        <p id="aiReviewNoChanges" class="ai-review-no-changes" hidden>Brak koniecznych poprawek</p>
+        <p id="aiReviewNoChanges" class="ai-review-no-changes" hidden="">Brak koniecznych poprawek</p>
       </section>
-    </div>
-  </div>
-  <div class="section">
-    <p class="section-title">ŚCIĄGA – ŚWIATŁO I CIEŃ</p>
-    <img id="guideThumb" class="guide-thumb" src="https://kubixsio.github.io/KUBIXSIO-TOOLS/obrobkaporadnik-hq.webp?v=78" alt="Ściąga światła i cienia" title="Kliknij, aby powiększyć" onclick="openGuideLightbox()">
-    <span class="hint" style="margin-top:8px">Baza poglądowa — obrót postaci względem źródła światła zmienia układ świateł, cieni i linii światła. Kliknij obraz, aby powiększyć.</span>
-  </div>
-  <div class="status"><span id="dot" class="dot"></span><span id="status">Panel gotowy</span></div>
-  <div class="footer">KUBIXSIO TOOLS • 0.5.4</div>
-</div>
+    </div></div></details><div class="status app-status"><span id="dot" class="dot"></span><span id="status">Panel gotowy</span></div><div class="footer"><span>Kubixsio Tools</span><span>1.0.0</span></div></div>
 <dialog id="checkPreviewModal" class="check-preview-modal" aria-labelledby="checkPreviewTitle">
-  <div class="check-preview-heading"><h2 id="checkPreviewTitle">THUMBNAIL PREVIEW</h2><button type="button" id="checkPreviewClose" aria-label="Zamknij podgląd">×</button></div>
+  <div class="check-preview-heading"><h2 id="checkPreviewTitle">THUMBNAIL PREVIEW</h2><button type="button" id="checkPreviewClose" aria-label="Zamknij podgląd"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
   <div id="checkPreviewStage" class="check-preview-stage"><img id="checkPreviewImage" alt="Podgląd całej kompozycji" draggable="false"></div>
   <div class="check-preview-navigation" role="group" aria-label="Wielkość podglądu">
-    <button type="button" id="checkPreviewLeft" aria-label="Większy podgląd" disabled>←</button>
+    <button type="button" id="checkPreviewLeft" aria-label="Większy podgląd" disabled=""><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"></path></svg></button>
     <span id="checkPreviewSize" aria-live="polite">DUŻY</span>
-    <button type="button" id="checkPreviewRight" aria-label="Mniejszy podgląd">→</button>
+    <button type="button" id="checkPreviewRight" aria-label="Mniejszy podgląd"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"></path></svg></button>
   </div>
 </dialog>
 <dialog id="grayscaleModal" class="check-preview-modal" aria-labelledby="grayscaleTitle">
-  <div class="check-preview-heading"><h2 id="grayscaleTitle">GRAYSCALE CHECK</h2><button type="button" id="grayscaleClose" aria-label="Zamknij Grayscale Check">×</button></div>
+  <div class="check-preview-heading"><h2 id="grayscaleTitle">GRAYSCALE CHECK</h2><button type="button" id="grayscaleClose" aria-label="Zamknij Grayscale Check"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
   <div id="grayscaleStage" class="check-preview-stage"><img id="grayscaleImage" alt="Podgląd całej kompozycji" draggable="false"></div>
   <div class="grayscale-toggle" role="group" aria-label="Tryb podglądu">
     <button type="button" id="grayscaleOriginal" aria-pressed="false">ORYGINAŁ</button><span aria-hidden="true">↔</span><button type="button" id="grayscaleGray" aria-pressed="true">GRAYSCALE</button>
   </div>
 </dialog>
 <dialog id="blurModal" class="check-preview-modal" aria-labelledby="blurTitle">
-  <div class="check-preview-heading"><h2 id="blurTitle">BLUR CHECK</h2><button type="button" id="blurClose" aria-label="Zamknij Blur Check">×</button></div>
+  <div class="check-preview-heading"><h2 id="blurTitle">BLUR CHECK</h2><button type="button" id="blurClose" aria-label="Zamknij Blur Check"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
   <div id="blurStage" class="check-preview-stage"><img id="blurImage" alt="Podgląd całej kompozycji" draggable="false"></div>
   <div class="blur-controls">
     <div class="grayscale-toggle" role="group" aria-label="Tryb podglądu blur"><button type="button" id="blurOriginal" aria-pressed="false">ORYGINAŁ</button><span aria-hidden="true">↔</span><button type="button" id="blurEnabled" aria-pressed="true">BLUR</button></div>
-    <div class="check-preview-navigation" role="group" aria-label="Siła rozmycia"><button type="button" id="blurLeft" aria-label="Słabsze rozmycie" disabled>←</button><span id="blurLevel" aria-live="polite">LEKKI</span><button type="button" id="blurRight" aria-label="Mocniejsze rozmycie">→</button></div>
+    <div class="check-preview-navigation" role="group" aria-label="Siła rozmycia"><button type="button" id="blurLeft" aria-label="Słabsze rozmycie" disabled=""><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"></path></svg></button><span id="blurLevel" aria-live="polite">LEKKI</span><button type="button" id="blurRight" aria-label="Mocniejsze rozmycie"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"></path></svg></button></div>
   </div>
 </dialog>
 <dialog id="contrastModal" class="check-preview-modal" aria-labelledby="contrastTitle">
-  <div class="check-preview-heading"><h2 id="contrastTitle">CONTRAST CHECK</h2><button type="button" id="contrastClose" aria-label="Zamknij Contrast Check">×</button></div>
+  <div class="check-preview-heading"><h2 id="contrastTitle">CONTRAST CHECK</h2><button type="button" id="contrastClose" aria-label="Zamknij Contrast Check"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
   <div id="contrastStage" class="check-preview-stage"><img id="contrastImage" alt="Podgląd stref jasności całej kompozycji" draggable="false"></div>
   <div class="contrast-controls">
     <div class="grayscale-toggle" role="group" aria-label="Tryb podglądu stref jasności"><button type="button" id="contrastOriginal" aria-pressed="false">ORYGINAŁ</button><span aria-hidden="true">↔</span><button type="button" id="contrastEnabled" aria-pressed="true">CONTRAST</button></div>
-    <div class="check-preview-navigation" role="group" aria-label="Uproszczenie stref jasności"><button type="button" id="contrastLeft" aria-label="Mniejsze uproszczenie" disabled>←</button><span id="contrastLevel" aria-live="polite">LEKKI</span><button type="button" id="contrastRight" aria-label="Większe uproszczenie">→</button></div>
+    <div class="check-preview-navigation" role="group" aria-label="Uproszczenie stref jasności"><button type="button" id="contrastLeft" aria-label="Mniejsze uproszczenie" disabled=""><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"></path></svg></button><span id="contrastLevel" aria-live="polite">LEKKI</span><button type="button" id="contrastRight" aria-label="Większe uproszczenie"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"></path></svg></button></div>
   </div>
 </dialog>
 <dialog id="focusModal" class="check-preview-modal" aria-labelledby="focusTitle" aria-describedby="focusNote">
-  <div class="check-preview-heading"><h2 id="focusTitle">FOCUS PREVIEW</h2><button type="button" id="focusClose" aria-label="Zamknij Focus Preview">×</button></div>
+  <div class="check-preview-heading"><h2 id="focusTitle">FOCUS PREVIEW</h2><button type="button" id="focusClose" aria-label="Zamknij Focus Preview"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
   <div id="focusStage" class="check-preview-stage"><div id="focusComposite"><img id="focusImage" alt="Podgląd całej kompozycji" draggable="false"><canvas id="focusHeatmap" aria-hidden="true"></canvas></div></div>
   <div class="focus-controls">
     <div class="grayscale-toggle" role="group" aria-label="Tryb mapy uwagi"><button type="button" id="focusOriginal" aria-pressed="false">ORYGINAŁ</button><span aria-hidden="true">↔</span><button type="button" id="focusEnabled" aria-pressed="true">FOCUS</button></div>
@@ -267,17 +205,60 @@
   </div>
 </dialog>
 <div id="assetsPreview" class="assets-preview assets-hidden" role="dialog" aria-modal="true" aria-label="Podgląd assetu">
-  <div class="assets-preview-card"><button id="assetsPreviewClose" type="button" class="assets-preview-close" aria-label="Zamknij podgląd">×</button><img id="assetsPreviewImage" alt=""><p id="assetsPreviewName" class="assets-title"></p></div>
+  <div class="assets-preview-card"><h2 class="assets-modal-heading">Podgląd assetu</h2><button id="assetsPreviewClose" type="button" class="assets-preview-close" aria-label="Zamknij podgląd"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button><img id="assetsPreviewImage" alt=""><p id="assetsPreviewName" class="assets-title"></p></div>
 </div>
 <div id="assetsInfo" class="assets-preview assets-hidden" role="dialog" aria-modal="true" aria-label="Informacje o assecie">
-  <div class="assets-preview-card"><button id="assetsInfoClose" type="button" class="assets-preview-close" aria-label="Zamknij informacje">×</button><div id="assetsInfoText" class="assets-info-text"></div></div>
+  <div class="assets-preview-card"><h2 class="assets-modal-heading">Informacje o assecie</h2><button id="assetsInfoClose" type="button" class="assets-preview-close" aria-label="Zamknij informacje"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button><div id="assetsInfoText" class="assets-info-text"></div></div>
 </div>
-<div id="guideLightbox" class="guide-lightbox" aria-hidden="true">
+<div id="guideLightbox" class="guide-lightbox" aria-hidden="true"><h2 class="guide-caption">Ściąga światła i cienia</h2>
   <div id="guideStage" class="guide-stage">
     <img id="guideLarge" src="https://kubixsio.github.io/KUBIXSIO-TOOLS/obrobkaporadnik-hq.webp?v=78" data-full-src="https://kubixsio.github.io/KUBIXSIO-TOOLS/obrobkaporadnik-hq.webp?v=78" alt="Powiększona ściąga światła i cienia" draggable="false">
   </div>
-  <button type="button" class="guide-close" aria-label="Zamknij" onclick="closeGuideLightbox()">×</button>
+  <button type="button" class="guide-close" aria-label="Zamknij" onclick="closeGuideLightbox()"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
 </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dialog class="layer-dialog" id="layerCleanerPanel" hidden="" aria-labelledby="layerCleanerTitle"><div class="layer-dialog-heading"><div><h2 id="layerCleanerTitle">Layer Cleaner</h2><p>Zaznacz warstwy, które chcesz usunąć.</p></div><button type="button" id="layerCleanerClose" class="icon-button" aria-label="Zamknij Layer Cleaner"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
+        <p id="layerCleanerStatus" class="cleaner-status" role="status" aria-live="polite"></p>
+        <div id="layerCleanerList" class="cleaner-list" role="group" aria-label="Warstwy do usunięcia"></div>
+        <div class="cleaner-actions">
+          <button type="button" id="layerCleanerCancel">ANULUJ</button>
+          <button type="button" id="layerCleanerDelete" disabled="">USUŃ 0 WARSTW</button>
+        </div>
+      </dialog><dialog class="layer-dialog" id="rasterizePanel" hidden="" aria-labelledby="rasterizeTitle"><div class="layer-dialog-heading"><div><h2 id="rasterizeTitle">Rasteryzuj</h2><p>Wybierz Smart Objecty do rasteryzacji.</p></div><button type="button" id="rasterizeClose" class="icon-button" aria-label="Zamknij Rasteryzuj"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
+        <p id="rasterizeStatus" class="cleaner-status" role="status"></p>
+        <div id="rasterizeList" class="cleaner-list" role="group" aria-label="Warstwy do rasteryzacji"></div>
+        <div class="cleaner-actions">
+          <button id="rasterizeCancel" type="button">ANULUJ</button>
+          <button id="rasterizeApply" type="button" disabled="">RASTERYZUJ 0 WARSTW</button>
+        </div>
+      </dialog><script src="ui-icons.js?v=1.0.0"></script>
 <script src="plugin-v35-core.js?v=70"></script>
 <script src="ai-review-config.js?v=0.0.1"></script>
 <script src="ai-review-contract.js?v=0.0.1"></script>
@@ -289,13 +270,13 @@
 <script src="watermark-controls.js?v=0.1.0"></script>
 <script src="plugin-v35-extra.js?v=0.1.2"></script>
 <script src="plugin-v70-folder.js?v=70"></script>
-<script src="plugin-v71-assets.js?v=91"></script>
+<script src="plugin-v71-assets.js?v=1.0.0"></script>
 <script src="layer-cleaner.js?v=0.3.1"></script>
-<script src="layer-cleaner-ui.js?v=0.2.0"></script>
+<script src="layer-cleaner-ui.js?v=1.0.0"></script>
 <script src="rasterize-psd.js?v=0.3.1"></script>
 <script src="rasterize.js?v=0.3.1"></script>
 <script src="rasterize-position.js?v=0.3.2"></script>
-<script src="rasterize-ui.js?v=0.3.2"></script>
+<script src="rasterize-ui.js?v=1.0.0"></script>
 <script src="composition-lines.js?v=0.4.0"></script>
 <script src="composition-lines-ui.js?v=0.4.0"></script>
 <script src="check-preview.js?v=0.5.0"></script>
@@ -318,5 +299,4 @@
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeGuideLightbox()});
 })();
 </script>
-</body>
-</html>
+</body></html>

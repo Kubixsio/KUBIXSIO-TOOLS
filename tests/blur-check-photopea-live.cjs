@@ -26,7 +26,7 @@ async function main(){
   const state=()=>exec(readState.replace('return out;','return {layers:out,active:+d.activeLayer.id,history:+d.historyStates.length};'));
   const exports=()=>page.evaluate(()=>blurScripts.filter(s=>s.includes('saveToOE("png")')).length);
   const sent=()=>page.evaluate(()=>blurScripts.filter(s=>!s.includes('KTX_RASTERIZE_POSITION|')).length);
-  const open=async()=>{await ui.locator('#blurCheckOpen').click();await ui.locator('#blurModal').waitFor();};
+  const open=async()=>{await ui.locator('#blurCheckOpen').click();await ui.locator('#blurModal').waitFor();await ui.locator('#blurModal').evaluate(n=>Promise.all(n.getAnimations().map(a=>a.finished.catch(()=>{}))));};
   const close=async()=>{await ui.locator('#blurClose').click();await frame.waitForFunction(()=>!document.getElementById('blurImage').hasAttribute('src'));};
   const layout=()=>frame.evaluate(()=>{const b=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {modal:b('blurModal'),stage:b('blurStage'),image:b('blurImage'),controls:b('blurOriginal')};});
   const signature=()=>frame.evaluate(async()=>{const b=await(await fetch(document.getElementById('blurImage').src)).arrayBuffer();return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b))).join(',');});
@@ -34,7 +34,7 @@ async function main(){
     for(let p=Math.floor(c.width*.32);p<c.width*.6;p++){const r=d[(y*c.width+p)*4];if(low<0&&r>=41)low=p;if(high<0&&r>=209)high=p;}
     return {edge:high-low,center:Array.from(x.getImageData(Math.floor(c.width*.6),y,1,1).data),background:Array.from(x.getImageData(Math.floor(c.width*.94),y,1,1).data)};
   },Array.from(await ui.locator('#blurImage').screenshot()));
-  assert.equal(await exports(),0);await ui.locator('#checkPreviewSection summary').click();assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
+  assert.equal(await exports(),0);await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
   await exec("var d=app.documents.add(1280,720,72,'Historia blur');var l=d.artLayers.add();l.name='Historia';return true;");
   const simpleBefore=await state();assert.ok(simpleBefore.history<20);await open();await ui.locator('#blurOriginal').click();await ui.locator('#blurEnabled').click();await close();assert.deepEqual(await state(),simpleBefore);report.historyProof={before:simpleBefore.history,after:simpleBefore.history};
   for(const [w,h]of [[1920,1080],[1080,1080],[1080,1920]]){

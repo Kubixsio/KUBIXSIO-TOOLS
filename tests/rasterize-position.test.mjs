@@ -90,7 +90,7 @@ test('position UI can repeatedly move between the exact original slot and the fi
       window.ktxRasterize={scan:async()=>({meta:{source:'local,1,Same.psd'},candidates:[{id:1,name:'Smart'}]}),rasterize:async()=>1};
     });
     await page.addScriptTag({content:await readFile(new URL('../rasterize-ui.js',import.meta.url),'utf8')});
-    const top=()=>page.evaluate(()=>document.querySelector('.wrap > .section').contains(document.getElementById('rasterize')));
+    const top=()=>page.evaluate(()=>(document.querySelector('#layersTools').firstElementChild.id==='rasterize'));
     const show=(source,used)=>page.evaluate(([source,used])=>showPosition({source,key:source.split(',')[1],used}),[source,used]);
     assert.equal(await top(),true);
     await show('local,1,Same.psd',false);

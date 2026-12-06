@@ -1,4 +1,6 @@
-# KUBIXSIO TOOLS 0.5.4
+# KUBIXSIO TOOLS 1.0.0
+
+Lokalna propozycja redesignu 1.0.0: nowe oficjalne logo zachowane bajt w bajt, ciemny granat i cyjan, cztery uporządkowane grupy narzędzi, lokalne ikony SVG oraz spójne modale i kontrolki. Warstwy obejmują Rasteryzuj / Layer Cleaner, Folderuj i ASSETS; Kompozycja i eksport obejmuje dotychczasowe linie, watermark, obróbkę postaci, efekty i referencję światła. CHECK & PREVIEW domyślnie rozwinięte, Ocena AI zwinięta. Rasteryzuj zmienia pozycję wewnątrz Warstw, zachowując istniejącą pamięć instancji dokumentu. Rasteryzacja i czyszczenie otwierają osobne okna z checkboxami. Ustawienia, dane, backend, algorytmy i formaty pozostają zgodne z 0.5.4. Brak publikacji i płatnych analiz podczas przygotowania.
 
 Contrast Check jest diagnostycznym podglądem stref jasności. Z jednego świeżego snapshotu przygotowuje lokalnie LEKKI (12 odcieni), ŚREDNI (6) i MOCNY (4, z zachowaniem półtonów). Najpierw usuwa kolor na podstawie ważonej jasności, ogranicza drobne detale, a następnie przypisuje piksele do stałych stref tonalnych. Nie rozciąga histogramu i nie jest zwykłym zwiększaniem kontrastu ani binarnym progiem. ORYGINAŁ / CONTRAST zachowuje ostatni poziom, a przełączanie nie wysyła poleceń do Photopea. PSD i historia pozostają nietknięte. Nie ma snapshotów ani przetwarzania przy starcie. Test w prawdziwym Photopea: `node tests/contrast-check-photopea-live.cjs`; opcjonalne `KTX_CONTRAST_IMAGE` wskazuje rzeczywistą kolorową grafikę do próby.
 

@@ -185,9 +185,9 @@ test('panel defaults to checked, counts selected IDs, disables zero, cancels saf
   try {
     const page = await browser.newPage({viewport: {width: 360, height: 720}});
     const html = await readFile(new URL('../plugin.html', import.meta.url), 'utf8');
-    const section = html.slice(html.indexOf('<div id="rasterize">'), html.indexOf('<details class="watermark-section"'));
+    const section = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link\b[^>]*>/g,'').replace(/<img\b[^>]*>/g,'');
     await page.setContent(section);
-    for (const name of ['plugin-v35.css', 'layer-cleaner.css']) {
+    for (const name of ['plugin-v35.css', 'layer-cleaner.css','ui-redesign.css']) {
       await page.addStyleTag({content: await readFile(new URL('../' + name, import.meta.url), 'utf8')});
     }
     await page.evaluate(() => {

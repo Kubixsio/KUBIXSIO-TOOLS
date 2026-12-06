@@ -15,7 +15,7 @@ test('Blur Check: rendered blur strengths, original memory, one snapshot and rea
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.KTX_TEST_BROWSER||undefined});
-  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage({viewport:{width:1000,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port);
   const frame=page.frames().find(f=>f.url().endsWith('/plugin.html'));await frame.waitForLoadState('domcontentloaded');
@@ -36,7 +36,7 @@ test('Blur Check: rendered blur strengths, original memory, one snapshot and rea
   let light,medium,strong,base,scriptCount,url;
   await t.test('startup does no export or blur and all five checks are active',async()=>{
     assert.equal(await count(),0);assert.equal(await image.getAttribute('src'),null);assert.equal(await modal.isVisible(),false);
-    await ui.locator('#checkPreviewSection summary').click();assert.equal(await ui.locator('#blurCheckOpen').isEnabled(),true);
+    await ui.locator('#checkPreviewSection').evaluate(n=>{n.open=true;});assert.equal(await ui.locator('#blurCheckOpen').isEnabled(),true);
     assert.equal(await ui.locator('#checkPreviewSection button:disabled').count(),0);
   });
   await t.test('one click captures one PNG and starts LEKKI with local loading only',async()=>{
