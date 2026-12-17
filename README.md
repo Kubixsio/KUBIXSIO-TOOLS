@@ -1,4 +1,4 @@
-# KUBIXSIO TOOLS 1.0.0
+# KUBIXSIO TOOLS 1.0.1
 
 Lokalna propozycja redesignu 1.0.0: nowe oficjalne logo zachowane bajt w bajt, ciemny granat i cyjan, cztery uporządkowane grupy narzędzi, lokalne ikony SVG oraz spójne modale i kontrolki. Warstwy obejmują Rasteryzuj / Layer Cleaner, Folderuj i ASSETS; Kompozycja i eksport obejmuje dotychczasowe linie, watermark, obróbkę postaci, efekty i referencję światła. CHECK & PREVIEW domyślnie rozwinięte, Ocena AI zwinięta. Rasteryzuj zmienia pozycję wewnątrz Warstw, zachowując istniejącą pamięć instancji dokumentu. Rasteryzacja i czyszczenie otwierają osobne okna z checkboxami. Ustawienia, dane, backend, algorytmy i formaty pozostają zgodne z 0.5.4. Brak publikacji i płatnych analiz podczas przygotowania.
 
