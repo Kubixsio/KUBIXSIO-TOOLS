@@ -40,26 +40,32 @@ function maybeOpenWatermark() {
   watermarkDiag('binary-import');
   window.parent.postMessage(watermarkBytes,'*');
 }
-function placeWatermark(state) {
+function placeWatermark(state, job) {
+  function px(v) { return Number(v.value == null ? v : v.value); }
   var source=app.activeDocument, target=null;
   for(var i=0;i<app.documents.length;i++) if(String(app.documents[i].source)===state.source) target=app.documents[i];
   if(!target || String(source.source)===state.source) return {error:"Import PNG nie utworzył dokumentu źródłowego"};
   if(target.layers.length!==state.count) return {error:"Zmieniono warstwy dokumentu podczas importu"};
   var sw=Number(source.width),sh=Number(source.height),dw=Number(target.width),dh=Number(target.height);
-  var originalBounds=source.activeLayer.bounds;
-  var x=Number(originalBounds[0])*dw/sw,y=Number(originalBounds[1])*dh/sh;
+  var x,y;
   source.selection.selectAll();source.selection.copy();source.selection.deselect();
   app.activeDocument=target;var placed=target.paste();target.activeLayer=placed;
   placed.resize(dw/sw*100,dh/sh*100,AnchorPosition.MIDDLECENTER);
   var b=placed.bounds;
-  placed.translate(x-Number(b[0]),y-Number(b[1]));
+  if(job.mode==="corner"){
+    x=dw-(px(b[2])-px(b[0]));y=dh-(px(b[3])-px(b[1]));placed.translate(x-px(b[0]),y-px(b[1]));
+  }else{
+    placed.translate(-px(b[0]),-px(b[1]));
+  }
+  b=placed.bounds;
+  if(job.mode==="corner"&&(!isFinite(px(b[2]))||!isFinite(px(b[3]))||Math.abs(px(b[2])-dw)>1||Math.abs(px(b[3])-dh)>1))return {error:"Nie potwierdzono prawego dolnego rogu watermarka"};
   var id=Number(placed.id);
   source.close(SaveOptions.DONOTSAVECHANGES);app.activeDocument=target;
   return {error:null,id:id,opacity:Number(target.activeLayer.opacity),blend:String(target.activeLayer.blendMode)};
 }
 function placeImportedWatermark() {
   watermarkStage='placing';
-  postScript(placeWatermark.toString()+';try{var r=placeWatermark('+JSON.stringify(watermarkState)+');if(r.error)app.echoToOE("KTX_ERR|WATERMARK|"+r.error);else app.echoToOE("KTX_WM_PLACED|"+JSON.stringify(r))}catch(e){app.echoToOE("KTX_ERR|WATERMARK|"+String(e))}');
+  postScript(placeWatermark.toString()+';try{var r=placeWatermark('+JSON.stringify(watermarkState)+','+JSON.stringify(watermarkJob)+');if(r.error)app.echoToOE("KTX_ERR|WATERMARK|"+r.error);else app.echoToOE("KTX_WM_PLACED|"+JSON.stringify(r))}catch(e){app.echoToOE("KTX_ERR|WATERMARK|"+String(e))}');
 }
 // Executed by Photopea's scripting interpreter. Avoid returns inside try blocks
 // and compare stable layer IDs, since repeated layer access creates fresh wrappers.

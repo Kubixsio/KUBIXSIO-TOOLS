@@ -205,7 +205,7 @@ async function main() {
     await apply.click();
     await status.getByText('Zrasteryzowane warstwy: 4',{exact:true}).waitFor({timeout:45000});
     assert.equal(await atTop(), false);
-    assert.equal(await frame.evaluate(() => document.getElementById('rasterize').previousElementSibling.id), 'layerCleaner');
+    assert.equal(await frame.evaluate(() => document.getElementById('rasterize').previousElementSibling.querySelector('button').id), 'folderButton');
     const after=await exec(readState), afterRecords=readLayers((await exportDocument('psd')).buffer);
     report.after=after;
     const expected=before.map(row=>selected.includes(row.id)?{...row,kind:0}:row);
@@ -271,7 +271,7 @@ async function main() {
     }
     await frame.evaluate(() => location.reload());
     await open.waitFor();
-    await frame.waitForFunction(() => document.getElementById('rasterize').previousElementSibling?.id === 'layerCleaner');
+    await frame.waitForFunction(() => document.getElementById('rasterize').previousElementSibling?.querySelector('button')?.id === 'folderButton');
     assert.equal(await atTop(), false);
     report.checks.push('Rasteryzuj pozostaje na górze po anulowaniu i odznaczeniu wszystkich; po sukcesie i ponownym otwarciu na tym samym PSD pozostaje za Layer Cleaner.');
     assert.deepEqual(report.errors,[]);

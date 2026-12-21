@@ -104,6 +104,6 @@ test('position UI can repeatedly move between the exact original slot and the fi
     await show('local,2,Same.psd',true);assert.equal(await top(),false);
     await show('local,3,Same.psd',false);assert.equal(await top(),true);
     await show('local,1,Same.psd',true);
-    assert.equal(await page.locator('#rasterize').evaluate(node=>node.previousElementSibling.id),'layerCleaner');
+    assert.equal(await page.locator('#rasterize').evaluate(node=>node.previousElementSibling.querySelector('button').id),'folderButton');
   } finally {await browser.close();}
 });

@@ -50,7 +50,7 @@ async function main() {
     }
     async function top(expected) {
       await frame.waitForFunction(expected=>(document.querySelector('#layersTools').firstElementChild.id==='rasterize')===expected,expected,{timeout:5000});
-      if(!expected)assert.equal(await ui.locator('#rasterize').evaluate(n=>n.previousElementSibling.id),'layerCleaner');
+      if(!expected)assert.equal(await ui.locator('#rasterize').evaluate(n=>n.previousElementSibling.querySelector('button').id),'folderButton');
     }
     async function switchTo(source) {
       await exec('for(var i=0;i<app.documents.length;i++){if(String(app.documents[i].source)==='+JSON.stringify(source)+'){app.activeDocument=app.documents[i];return true;}}throw Error("Missing test document");');

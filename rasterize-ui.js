@@ -11,10 +11,10 @@
   const close = document.getElementById('rasterizeClose');
   let snapshot = null, busy = false;
   const tools = document.getElementById('layersTools');
-  const normalPosition = document.createComment('Rasteryzuj: miejsce za Layer Cleaner');
+  const normalPosition = document.createComment('Rasteryzuj: miejsce za FOLDERUJ');
   let currentSource = null;
   if (tools) {
-    root.before(normalPosition);
+    tools.append(normalPosition);
     moveToTop();
   }
   function moveToTop() {

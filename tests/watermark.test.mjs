@@ -140,3 +140,11 @@ test('watermark UI is collapsed, has one 5% slider, remembers per-mode opacity a
     await page.locator('#watermarkSection').screenshot({path:new URL('test-results/watermark-ui.png',root).pathname.replace(/^\/(?=[A-Za-z]:)/,'')});
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 });
+
+for(const [w,h] of [[1280,720],[1920,1080],[600,900],[1001,667]])test('corner import positions the real pixel bounds bottom right at '+w+'x'+h,()=>{
+ let box=[50,60,578,463],closed=false;const unit=n=>({value:n});
+ const placed={id:2,opacity:100,blendMode:'norm',get bounds(){return box.map(unit)},resize(x,y){const cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2,lw=(box[2]-box[0])*x/100,lh=(box[3]-box[1])*y/100;box=[cx-lw/2,cy-lh/2,cx+lw/2,cy+lh/2]},translate(x,y){assert.ok(Number.isFinite(x)&&Number.isFinite(y));box=box.map((v,i)=>v+(i%2?y:x))}};
+ const target={source:'target',width:w,height:h,layers:[{id:1}],paste(){this.layers.unshift(placed);return placed}};
+ const source={source:'import',width:1920,height:1080,activeLayer:{bounds:[1392,677,1920,1080].map(unit)},selection:{selectAll(){},copy(){},deselect(){}},close(){closed=true}};
+ const c=vm.createContext({document:{getElementById:()=>null},window:{addEventListener(){}},console:{info(){}},app:{activeDocument:source,documents:[target,source]},AnchorPosition:{MIDDLECENTER:4},SaveOptions:{DONOTSAVECHANGES:0}});vm.runInContext(core+'\n'+extra,c);c.state={source:'target',count:1};const result=vm.runInContext('placeWatermark(state,{mode:"corner"})',c);assert.equal(result.error,null);assert.ok(Math.abs(box[2]-w)<0.001&&Math.abs(box[3]-h)<0.001);assert.ok(Math.abs((box[2]-box[0])-528*w/1920)<0.001);assert.ok(Math.abs((box[3]-box[1])-403*h/1080)<0.001);assert.equal(closed,true);
+});
