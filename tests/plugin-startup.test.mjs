@@ -10,13 +10,14 @@ const launch = () => chromium.launch({headless:true, executablePath:process.env.
 test('startup reads only document identity; scans start on click, remain local and serialize document commands', async () => {
   const harness = `<!doctype html><iframe id="plugin" src="/plugin.html" style="width:440px;height:680px"></iframe>
   <script>
-  window.scripts=[];
+  window.scripts=[];window.heldScripts=[];window.holdDocumentReplies=false;
   const plugin=document.getElementById('plugin');
   const app={documents:[],echoToOE:data=>plugin.contentWindow.postMessage(data,location.origin)};
+  window.answerScript=script=>{new Function('app',script)(app);plugin.contentWindow.postMessage('done',location.origin);};
   addEventListener('message',event=>{
     if(event.source!==plugin.contentWindow||typeof event.data!=='string')return;
     scripts.push(event.data);
-    setTimeout(()=>{new Function('app',event.data)(app);plugin.contentWindow.postMessage('done',location.origin);},200);
+    if(holdDocumentReplies&&!event.data.includes('KTX_RASTERIZE_POSITION|'))heldScripts.push(event.data);else answerScript(event.data);
   });
   </script>`;
   const server = http.createServer(async (request, response) => {
@@ -56,6 +57,8 @@ test('startup reads only document identity; scans start on click, remain local a
     assert.deepEqual(await documentScripts(), []);
     for (const [prefix, marker] of [['rasterize','KTX_RASTERIZE|'], ['layerCleaner','KTX_CLEANER|']]) {
       const before = (await documentScripts()).length;
+      // Hold the actual reply until queue ownership has been inspected, rather than racing a timer.
+      await page.evaluate(()=>{holdDocumentReplies=true;});
       await ui.locator('#' + prefix + 'Scan').evaluate(button => {button.click(); button.click();});
       await frame.waitForFunction(() => !!window.ktxSaveToOEGate.owner);
       assert.equal(await ui.locator('#noiseButton').isEnabled(), true);
@@ -63,6 +66,7 @@ test('startup reads only document identity; scans start on click, remain local a
       // The selection dialog owns pointer focus; verify the independent tool handler and export queue without dismissing it.
       await ui.locator('#noiseButton').evaluate(button=>button.click());
       await frame.evaluate(() => window.postScript('app.echoToOE("QUEUED_DOCUMENT_COMMAND");'));
+      await page.evaluate(()=>{holdDocumentReplies=false;heldScripts.splice(0).forEach(answerScript);});
       await ui.locator('#' + prefix + 'Status').filter({hasText:'Brak otwartego dokumentu'}).waitFor();
       await page.waitForFunction(expected => scripts.filter(script => !script.includes('KTX_RASTERIZE_POSITION|')).length === expected, before + 2);
       const sent = (await documentScripts()).slice(-2);
@@ -95,7 +99,7 @@ test('Rasteryzuj keeps its session position until a verified positive result, an
           rasterize() {return new Promise((resolve,reject) => {window.finishRasterize=resolve;window.failRasterize=reject;});}
         };
         window.originalParent = document.getElementById('rasterize').parentElement;
-        window.originalNext = document.getElementById('rasterize').nextElementSibling;
+        window.originalNext = null;
         const observer = new MutationObserver(records => {
           moves += records.filter(record => [...record.addedNodes].some(node => node.id === 'rasterize')).length;
         });
@@ -107,7 +111,7 @@ test('Rasteryzuj keeps its session position until a verified positive result, an
     const top = () => page.evaluate(() => (document.querySelector('#layersTools').firstElementChild.id==='rasterize'));
     const restored = () => page.evaluate(() => {
       const element=document.getElementById('rasterize');
-      return element.parentElement===originalParent && element.nextElementSibling===originalNext && element.previousElementSibling.id==='layerCleaner';
+      return element.parentElement===originalParent && element.nextElementSibling===originalNext && element.previousElementSibling.querySelector('button').id==='folderButton';
     });
     const open = page.locator('#rasterizeScan'), apply = page.locator('#rasterizeApply');
     const status = page.locator('#rasterizeStatus');

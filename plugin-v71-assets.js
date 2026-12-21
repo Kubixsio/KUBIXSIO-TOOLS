@@ -80,18 +80,19 @@
   }
   function renderDirectoryViews(id, path) {
     if (currentLibraryId === id && samePath(folderPath, path)) { selectDirectory(id, path); renderDirectory(); }
+    renderFavoriteGrid();
     if (!byId('assetsSavePanel').classList.contains('assets-hidden') && byId('assetsSaveLibrary').value === id && samePath(savePath, path)) renderSaveFolders();
   }
   function browseDirectory(id, path) {
     if (popup && !popup.closed && command && command.type === 'browse-path' && command.id === id && samePath(command.path || [], path)) return;
     openHelper({type:'browse-path', id:id, path:path.slice()});
   }
-  function requestDirectory(id, path) {
+  function requestDirectory(id, path, passive) {
     var key = directoryKey(id, path), entry = directoryEntry(id, path);
     if (entry.complete) { renderDirectoryViews(id, path); return; }
     if (directoryLoads[key]) return;
     // First access is opened directly from the click so the browser cannot block the helper.
-    if (!savedDirectories[key]) { browseDirectory(id, path); return; }
+    if (!savedDirectories[key]) { if(passive){entry.progress='Wróć do listy bibliotek i otwórz folder, aby wczytać pliki.';renderDirectory();return;} browseDirectory(id, path); return; }
     var epoch = directoryEpoch[key] || 0;
     directoryLoads[key] = Promise.resolve(directoryDeletes[key]).then(function () { return storedDirectory(key); }).then(function (saved) {
       if (epoch !== (directoryEpoch[key] || 0)) return;
@@ -154,6 +155,7 @@
   function restoreFavorites(previous) {
     if (previous) previous.filter(function (file) { return file.favorite && library(file.libraryId) && !state.files.some(function (f) { return f.id === file.id; }); }).forEach(function (file) { state.files.push(file); });
     state.files.forEach(function (file) {
+      var old=previous&&previous.find(function(f){return f.id===file.id});if(old)["path","preview","format","width","height"].forEach(function(key){if(file[key]==null&&old[key]!=null)file[key]=old[key]});
       if (Object.prototype.hasOwnProperty.call(favorites, file.id)) file.favorite = favorites[file.id];
     });
   }
@@ -290,10 +292,10 @@
     } else if (savedPlace && library(savedPlace) && library(savedPlace).enabled) {
       var lastPath = [];
       try { lastPath = JSON.parse(localStorage.getItem(PATH_KEY)) || []; } catch (_) {}
-      openLibrary(savedPlace, Array.isArray(lastPath) ? lastPath : []);
+      openLibrary(savedPlace, Array.isArray(lastPath) ? lastPath : [], true);
     }
     else byId('assetsHome').classList.remove('assets-hidden');
-    byId('assetsEntry').setAttribute('aria-expanded', String(open));
+    byId('assetsEntry').setAttribute('aria-expanded', String(open));renderFavoriteGrid();if(open)loadFavoritePreviews();
   }
   function showLibraries() {
     byId('assetsHome').classList.add('assets-hidden');
@@ -318,14 +320,14 @@
     byId('assetsHome').classList.remove('assets-hidden');
     byId('assetsEntry').setAttribute('aria-expanded', 'true');
   }
-  function openDirectory(path) {
+  function openDirectory(path, passive) {
     if (!currentLibraryId) return;
     folderPath = Array.isArray(path) ? path.slice() : [];
     selectDirectory(currentLibraryId, folderPath);
     renderDirectory();
-    if (!catalogComplete) requestDirectory(currentLibraryId, folderPath);
+    if (!catalogComplete) requestDirectory(currentLibraryId, folderPath, passive);
   }
-  function openLibrary(id, path) {
+  function openLibrary(id, path, passive) {
     var lib = library(id);
     if (!lib || !lib.enabled) { showLibraries(); return; }
     currentLibraryId = id;
@@ -338,7 +340,7 @@
     byId('assetsLibraryView').classList.remove('assets-hidden');
     byId('assetsPinnedFolderList').replaceChildren(); byId('assetsPinnedTileGrid').replaceChildren();
     byId('assetsTileGrid').replaceChildren(); byId('assetsFolderList').replaceChildren();
-    openDirectory(folderPath);
+    openDirectory(folderPath, passive);
   }
   function showSaveForm() {
     if (importState || exportState) { message('Poczekaj na zakończenie poprzedniego działania.', true); return; }
@@ -434,15 +436,83 @@
       root.appendChild(row);
     });
   }
-  function addTiles(items, rootId) {
+  var favoriteTiles = Object.create(null);
+  var favoritePreviews = Object.create(null), favoritePreviewDone = Object.create(null), favoritePreviewJobs = Object.create(null);
+  var favoriteDatabase = null;
+  function favoriteItems() {
+    var seen = Object.create(null);
+    return state.files.filter(function(file) { if (!file.favorite || seen[file.id]) return false; seen[file.id]=true; return true; }).map(function(file) {
+      var parts = Array.isArray(file.path) ? file.path : [];
+      if (!parts.length && file.id.indexOf(file.libraryId+':')===0) { try { var parsed=JSON.parse(file.id.slice(file.libraryId.length+1));if(Array.isArray(parsed))parts=parsed; } catch (_) {} }
+      var cached=favoritePreviews[file.id] || {};
+      Object.keys(directories).some(function(key) { var entry=directories[key];var item=entry.items.find(function(item){return item.id===file.id});if(item&&item.preview){cached=item;return true}return false; });
+      return Object.assign({},file,cached,{id:file.id,libraryId:file.libraryId,path:parts,name:file.name,format:file.format||cached.format||(file.name.split('.').pop()||'ASSET').toUpperCase()});
+    });
+  }
+  function renderFavoriteGrid() {
+    var section=byId('assetsFavoriteSection'),grid=byId('assetsFavoriteGrid');if(!section||!grid)return;
+    var open=byId('assetsEntry').getAttribute('aria-expanded')==='true';section.classList.toggle('assets-hidden',!open);
+    grid.replaceChildren();favoriteTiles=Object.create(null);if(!open)return;
+    var files=sortFiles(favoriteItems());byId('assetsFavoriteEmpty').hidden=files.length>0;
+    addTiles(files,'assetsFavoriteGrid',true);
+  }
+  function existingFavoritesDatabase() {
+    if(favoriteDatabase)return favoriteDatabase;
+    favoriteDatabase=new Promise(function(resolve){
+      var request=indexedDB.open('kubixsio-assets-v1');
+      request.onupgradeneeded=function(){request.transaction.abort()};
+      request.onsuccess=function(){resolve(request.result)};request.onerror=request.onblocked=function(){resolve(null)};
+    });return favoriteDatabase;
+  }
+  async function favoriteRecord(store,id) {
+    var db=await existingFavoritesDatabase();if(!db||!db.objectStoreNames.contains(store))return null;
+    return new Promise(function(resolve){var tx=db.transaction(store,'readonly'),request=tx.objectStore(store).get(id);request.onsuccess=function(){resolve(request.result||null)};request.onerror=function(){resolve(null)}});
+  }
+  async function favoritePreview(file) {
+    if(file.preview)return file;
+    if(file.path.length){
+      var key=directoryKey(file.libraryId,file.path.slice(0,-1)),entry=directories[key];
+      if(!entry)entry=await storedDirectory(key);
+      var item=entry&&entry.items.find(function(item){return item.id===file.id});if(item&&item.preview)return item;
+    }
+    var cached=await favoriteRecord('cache',file.id),source=null;
+    if(cached&&cached.buffer)source=new File([cached.buffer],file.name);
+    if(!source){
+      var tracked=await favoriteRecord('files',file.id),lib=await favoriteRecord('libraries',file.libraryId);
+      var path=tracked&&tracked.path||file.path;
+      if(lib&&lib.handle&&path.length&&await lib.handle.queryPermission({mode:'read'})==='granted'){
+        var dir=lib.handle;for(var n=0;n<path.length-1;n++)dir=await dir.getDirectoryHandle(path[n]);
+        source=await(await dir.getFileHandle(path[path.length-1])).getFile();
+      }
+    }
+    return source?window.ktxAssetsThumbnails.imagePreview(source):{};
+  }
+  async function loadFavoritePreviews() {
+    if(byId('assetsEntry').getAttribute('aria-expanded')!=='true')return;
+    var pending=favoriteItems().filter(function(file){return !file.preview&&!favoritePreviewDone[file.id]&&!favoritePreviewJobs[file.id]});
+    pending.forEach(function(file){favoritePreviewJobs[file.id]=true});
+    async function worker(){
+      while(pending.length){
+        var file=pending.shift();
+        try{favoritePreviews[file.id]=await favoritePreview(file)}catch(_){favoritePreviews[file.id]={}}
+        favoritePreviewDone[file.id]=true;delete favoritePreviewJobs[file.id];
+        var tile=favoriteTiles[file.id],preview=favoritePreviews[file.id];
+        if(tile&&tile.isConnected&&preview&&preview.preview){
+          Object.assign(tile.favoriteItem,preview);var image=document.createElement('img');image.loading='lazy';image.alt='';image.src=preview.preview;tile.querySelector('.assets-tile-image').replaceChildren(image);
+        }
+      }
+    }
+    await Promise.all([worker(),worker(),worker(),worker()]);
+  }
+  function addTiles(items, rootId, favoriteGrid) {
     var root = byId(rootId);
     items.forEach(function (item) {
-      var tile = node('div', 'assets-tile');
-      var open = button('', function () { openHelper({type: 'use-path', id: item.libraryId, path: item.path}); });
-      open.className = 'assets-tile-open'; open.title = 'Wstaw asset • PPM: podgląd';
+      var tile = node('div', 'assets-tile');tile.dataset.assetId=item.id;if(favoriteGrid){favoriteTiles[item.id]=tile;tile.favoriteItem=item;}
+      var open = button('', function () { openHelper(favoriteGrid?{type:'use',id:item.id}:{type:'use-path',id:item.libraryId,path:item.path}); });
+      open.disabled=!!favoriteGrid&&(!library(item.libraryId)||!library(item.libraryId).enabled);open.setAttribute('aria-label','Wstaw asset: '+item.name);open.className = 'assets-tile-open'; open.title = 'Wstaw asset • PPM: podgląd';
       open.addEventListener('contextmenu', function (event) { event.preventDefault(); showPreview(item); });
       var imageWrap = node('span', 'assets-tile-image');
-      if (item.preview) { var image = document.createElement('img'); image.src = item.preview; image.alt = ''; imageWrap.appendChild(image); }
+      if (item.preview) { var image = document.createElement('img'); image.loading='lazy';image.src = item.preview; image.alt = ''; imageWrap.appendChild(image); }
       else imageWrap.appendChild(node('span', 'assets-tile-placeholder', item.format));
       open.appendChild(imageWrap); open.appendChild(node('span', 'assets-tile-name', item.name));
       var tools = node('div', 'assets-tile-tools');
@@ -451,13 +521,13 @@
       var star = button(old && old.favorite ? '★' : '☆', function () {
         var tracked = state.files.find(function (file) { return file.id === item.id; });
         if (!tracked) { tracked = {id: item.id, name: item.name, libraryId: item.libraryId, path: item.path, count: 0, lastUsed: 0, favorite: false}; state.files.push(tracked); }
-        toggleFavorite(tracked);
+        Object.assign(tracked,{path:item.path,preview:item.preview||null,format:item.format,width:item.width,height:item.height});toggleFavorite(tracked);
         if (window.ktxIcons) {
           star.innerHTML = window.ktxIcons.markup('star');
           star.querySelector('svg').style.fill = tracked.favorite ? 'currentColor' : 'none';
           star.setAttribute('aria-pressed',String(tracked.favorite));
         } else star.textContent = tracked.favorite ? '★' : '☆';
-      }); star.className = 'assets-tile-fav'; star.title = 'Ulubione';
+      }); star.className = 'assets-tile-fav'; star.title = 'Ulubione';star.setAttribute('aria-pressed',String(!!(old&&old.favorite)));star.setAttribute('aria-label',(old&&old.favorite?'Usuń z ulubionych: ':'Dodaj do ulubionych: ')+item.name);
       var pin = pinButton(filePinKey(item), 'plik ' + item.name, renderDirectory);
       tools.appendChild(info); tools.appendChild(star);
       tile.appendChild(open); tile.appendChild(tools); tile.appendChild(pin); root.appendChild(tile);
@@ -484,10 +554,12 @@
   }
   function toggleFavorite(file) {
     file.favorite = !file.favorite;
+    state.files.forEach(function(other){if(other.id===file.id)other.favorite=file.favorite});
     favorites[file.id] = file.favorite;
     try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); } catch (_) {}
     saveState();
     render();
+    if(currentLibraryId)renderDirectory();
     message(file.favorite ? 'Dodano do ulubionych.' : 'Usunięto z ulubionych.');
   }
   function refreshLocal(id) {
@@ -519,6 +591,7 @@
     });
   }
   function render() {
+    renderFavoriteGrid();loadFavoritePreviews();
     var root = byId('assetsLibraryList');
     root.replaceChildren();
     renderSortControls();
@@ -926,5 +999,6 @@
   byId('assetsInfoClose').addEventListener('click', function () { byId('assetsInfo').classList.add('assets-hidden'); });
   byId('assetsInfo').addEventListener('click', function (event) { if (event.target === event.currentTarget) event.currentTarget.classList.add('assets-hidden'); });
   document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { closePreview(); byId('assetsInfo').classList.add('assets-hidden'); } });
+  window.addEventListener('storage',function(event){if(event.key!==FAVORITES_KEY)return;try{favorites=JSON.parse(event.newValue)||{};restoreFavorites();render();if(currentLibraryId)renderDirectory()}catch(_){}});
   render();
 })();
