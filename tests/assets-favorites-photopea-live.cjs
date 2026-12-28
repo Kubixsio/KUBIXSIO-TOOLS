@@ -40,7 +40,7 @@ async function main(){
  });
  await frame.evaluate(()=>location.reload());await ui.locator('#assetsEntry').waitFor({state:'attached'});
  assert.equal(await ui.locator('#assetsFavoriteGrid img').count(),0);
- const tools=await ui.locator('#layersTools').evaluate(n=>[...n.children].map(c=>c.id||c.querySelector('button').id));assert.deepEqual(tools,['rasterize','characterAuto','folderButton']);
+ const tools=await ui.locator('#layersTools').evaluate(n=>[...n.children].map(c=>c.id||c.querySelector('button').id));assert.deepEqual(tools,['rasterize','characterAuto','colorMatchOpen','folderButton']);
  const cleanPosition=await ui.locator('#cleanerSection').evaluate(n=>n.nextElementSibling.id);assert.equal(cleanPosition,'lightReference');
  const color=await ui.locator('#rasterizeScan').evaluate(n=>getComputedStyle(n).backgroundColor),ordinary=await ui.locator('#folderButton').evaluate(n=>getComputedStyle(n).backgroundColor);assert.equal(color,ordinary);
  await ui.locator('#layersSection').screenshot({path:path.join(root,'test-results/102-main-tools.png')});

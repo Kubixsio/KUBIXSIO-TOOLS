@@ -1,4 +1,10 @@
-# KUBIXSIO TOOLS 1.0.2
+# KUBIXSIO TOOLS 1.1.0
+
+Color Match jest przygotowany lokalnie, bez publikacji. Automatyczny tryb analizuje otoczenie po ukryciu celu, watermarków i linii pomocniczych; próbki blisko obiektu mają większą wagę. Tryb ręczny pobiera wskazaną warstwę, również ukrytą, bez jej modyfikacji. Przezroczyste piksele są pomijane, półprzezroczyste ważone alfa. Osobne statystyki RGB/chromy i histogramy cieni, półtonów i świateł wyznaczają ograniczone, monotoniczne krzywe RGB z ochroną czerni/bieli oraz konserwatywnym traktowaniem ciepłych tonów.
+
+Analiza i podgląd używają wyłącznie tymczasowej kopii PSD (próbka do 640 px). Korekta jest importowana jako edytowalne Krzywe i przypinana do celu; omija to tworzenie korekt otwierające panel Właściwości Photopea. Suwak 0–100 co 5%, domyślnie 70%, miesza dwa wcześniej wyrenderowane przez Photopea podglądy, bez kolejnej analizy. Anulowanie nie zmienia oryginału ani jego historii. Warstwa celu pozostaje w oryginalnym typie, z maskami, stylami i pikselami.
+
+Ograniczenia Color Match: dokument RGB 8-bit, eksport PSD do 128 MB; pojedyncza widoczna warstwa pikselowa, tekst lub Smart Object, poza stosami clipping masks zawierającymi inne obiekty. Własne przypięte korekty Color Match pozwalają na ponowne użycie. Nie jest to semantyczne odtwarzanie oświetlenia ani lokalnych odbić: dopasowanie jest celowo subtelne. Podgląd jest pomniejszony. Test na publicznym materiale dołączonym do pluginu: `node tests/color-match-photopea-live.cjs`. Brak usług AI, płatnych requestów i Safe Zones.
 
 Lokalna propozycja redesignu 1.0.0: nowe oficjalne logo zachowane bajt w bajt, ciemny granat i cyjan, cztery uporządkowane grupy narzędzi, lokalne ikony SVG oraz spójne modale i kontrolki. Warstwy obejmują Rasteryzuj / Layer Cleaner, Folderuj i ASSETS; Kompozycja i eksport obejmuje dotychczasowe linie, watermark, obróbkę postaci, efekty i referencję światła. CHECK & PREVIEW domyślnie rozwinięte, Ocena AI zwinięta. Rasteryzuj zmienia pozycję wewnątrz Warstw, zachowując istniejącą pamięć instancji dokumentu. Rasteryzacja i czyszczenie otwierają osobne okna z checkboxami. Ustawienia, dane, backend, algorytmy i formaty pozostają zgodne z 0.5.4. Brak publikacji i płatnych analiz podczas przygotowania.
 
