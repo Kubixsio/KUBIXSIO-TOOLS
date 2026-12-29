@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import safe from '../safe-zones.js';
+import cleaner from '../layer-cleaner.js';
+import color from '../color-match.js';
+import rasterize from '../rasterize.js';
+const source=readFileSync(new URL('../safe-zones.js',import.meta.url),'utf8'),native=source.slice(source.indexOf('function operate('),source.indexOf('  let busy='));
+for(const [w,h]of [[1280,720],[1920,1080],[2560,1440],[1001,667],[600,900],[4,4]])for(const mode of ['youtube','margins','both'])test(`Safe Zones ${mode}: bounded, proportional and non-overlapping at ${w}x${h}`,()=>{
+ const g=safe.geometry(w,h,mode);assert.equal(g.margin[0],Math.max(1,Math.round(w*.05)));assert.equal(g.margin[1],Math.max(1,Math.round(h*.05)));
+ assert.deepEqual(g.youtube,[Math.round(w*.7),Math.round(h*.8),w,h]);for(const r of [...g.red,...g.green])assert.ok(r.every(Number.isInteger)&&r[0]>=0&&r[1]>=0&&r[2]<=w&&r[3]<=h&&r[2]>r[0]&&r[3]>r[1]);
+ for(let i=0;i<g.red.length;i++)for(let j=i+1;j<g.red.length;j++){const a=g.red[i],b=g.red[j];assert.ok(Math.min(a[2],b[2])<=Math.max(a[0],b[0])||Math.min(a[3],b[3])<=Math.max(a[1],b[1]),'Red must never be double-filled');}
+ assert.equal(g.green.length>0,mode!=='youtube');
+});
+test('Safe Zones rejects other platforms and invalid dimensions',()=>{assert.throws(()=>safe.geometry(1280,720,'shorts'));assert.throws(()=>safe.geometry(0,720,'both'));assert.throws(()=>safe.geometry(1280.5,720,'both'));});
+function model({noDocument=false,refuseLock=false}={}){
+ let next=5;const window={},app={documents:[],activeDocument:null,echoToOE:value=>{const p='PROGRESS|';if(value.startsWith(p))app.created=JSON.parse(value.slice(p.length));}};
+ class Layer{constructor(parent,name){this.parent=parent;this.id=++next;this.name=name;this.typename='ArtLayer';this.kind=0;this.visible=true;this.allLocked=false;this.opacity=100;this.blendMode='norm';this.fills=[];}
+  move(anchor){this.removeFromParent();this.parent=anchor.parent;this.parent.layers.splice(this.parent.layers.indexOf(anchor),0,this);}
+  removeFromParent(){this.parent.layers.splice(this.parent.layers.indexOf(this),1);}
+  remove(){assert.equal(this.allLocked,false);this.removeFromParent();}
+ }
+ function doc(name){const d={name,source:'local,'+app.documents.length+','+name,width:{value:1280},height:{value:720},layers:[],activeLayer:null};d.artLayers={add(){const parent=d.activeLayer?.typename==='LayerSet'?d.activeLayer:d.activeLayer?.parent||d,l=new Layer(parent,'New');parent.layers.unshift(l);d.activeLayer=l;if(app.running&&refuseLock)Object.defineProperty(l,'allLocked',{get:()=>false,set(){}});return l;}};d.selection={select:p=>d.points=p,fill:(ink,blend,opacity)=>d.activeLayer.fills.push({color:ink.rgb.hexValue,blend,opacity,points:d.points}),deselect(){d.points=null;}};app.documents.push(d);app.activeDocument=d;return d;}
+ const d=doc('A'),base=d.artLayers.add();base.name='Object';const group=new Layer(d,'Group');group.typename='LayerSet';group.layers=[];d.layers.unshift(group);const child=new Layer(group,'Nested object');group.layers.push(child);d.activeLayer=child;
+ function run(command,mode='both'){app.running=true;const c={app,window,LayerKind:{NORMAL:0},BlendMode:{NORMAL:'norm'},ColorBlendMode:{NORMAL:'normal'},ElementPlacement:{PLACEBEFORE:'before'},SolidColor:class{rgb={};},args:{settings:safe.settings,mode,token:'unit-token',progress:'PROGRESS|',geometry:safe.geometry(1280,720,mode)}};const result=vm.runInNewContext(native+';operate('+JSON.stringify(command)+',args);',c);if(result.error&&app.created)vm.runInNewContext(native+';operate("rollback",args);',{...c,args:{...c.args,...app.created}});return result;}
+ if(noDocument)app.documents=[];return {app,window,d,base,group,child,doc,run};
+}
+for(const mode of ['youtube','margins','both'])test('native '+mode+' uses real fill opacity, one top-level locked layer and restores the active layer',()=>{const m=model(),r=m.run('toggle',mode);assert.equal(r.error,undefined);const l=m.d.layers[0];assert.equal(l.name,'Safe Zones');assert.equal(l.allLocked,true);assert.equal(l.opacity,100);assert.equal(l.blendMode,'norm');assert.equal(m.d.activeLayer,m.child);assert.equal(l.parent,m.d);assert.ok(l.fills.filter(f=>f.color===safe.settings.red).every(f=>f.opacity===30));assert.equal(l.fills.some(f=>f.color===safe.settings.green),mode!=='youtube');});
+test('mode changes replace only Safe Zones and hide removes it without touching lines or groups',()=>{const m=model();m.run('toggle');m.d.activeLayer=m.base;const line=m.d.artLayers.add();line.name='LINIE POMOCNICZE — KRZYŻ';line.allLocked=true;const lineId=line.id;for(const mode of ['youtube','margins','both','both']){const r=m.run('update',mode);assert.equal(r.helpers.length,1);assert.equal(m.d.layers.filter(l=>l.name==='Safe Zones').length,1);assert.ok(m.d.layers.some(l=>l.id===lineId));}m.run('toggle');assert.equal(m.d.layers.filter(l=>l.name==='Safe Zones').length,0);assert.ok(m.d.layers.includes(m.group));assert.ok(m.d.layers.some(l=>l.id===lineId));});
+test('activity and active modes are separated between documents',()=>{const m=model();m.run('toggle','youtube');const a=m.d,b=m.doc('B');b.activeLayer=b.artLayers.add();assert.equal(m.run('inspect').active,false);m.run('toggle','margins');assert.equal(m.run('inspect').mode,'margins');m.app.activeDocument=a;assert.equal(m.run('inspect').mode,'youtube');m.run('toggle');m.app.activeDocument=b;assert.equal(m.run('inspect').active,true);});
+test('failed property verification removes only the newly created helper',()=>{const m=model({refuseLock:true}),ids=m.d.layers.map(l=>l.id),r=m.run('toggle');assert.ok(r.error);assert.deepEqual(m.d.layers.map(l=>l.id),ids);assert.equal(m.d.activeLayer,m.child);});
+test('no document and reserved-name collisions produce explicit errors',()=>{assert.match(model({noDocument:true}).run('inspect').error,/Brak/);const m=model();m.group.name='Safe Zones';assert.ok(m.run('toggle').error);assert.ok(m.d.layers.includes(m.group));});
+test('Layer Cleaner protects Safe Zones even when it was hidden and unlocked manually',()=>{const row={id:1,name:'Safe Zones',group:false,visible:false,opacity:0,pixel:true,bounds:[0,0,0,0],locked:false};assert.deepEqual(cleaner.candidates({layers:[row]},new Set([1])),[]);});
+test('Rasteryzuj never offers the reserved helper, even if it was manually converted to a Smart Object',()=>{const row={id:1,name:'Safe Zones',smart:true,group:false,locked:false};assert.deepEqual(rasterize.eligible({layers:[row]},new Map([[1,{filterFree:true}]])),[]);});
+test('Color Match excludes Safe Zones from the environment and cannot target it',()=>{const base={id:1,name:'Object',kind:0,parent:null,path:[1],visible:true},overlay={id:2,name:'Safe Zones',kind:0,parent:null,path:[0],visible:true};assert.deepEqual(color.sampleVisibility({targetId:1},[overlay,base],'environment'),[]);assert.throws(()=>color.validateTarget({targetId:2,layers:[overlay,base]}),/nakładka/);});
+test('UI order and defaults are limited to YouTube thumbnail use',()=>{const html=readFileSync(new URL('../plugin.html',import.meta.url),'utf8');assert.ok(html.indexOf('id="compositionLines"')<html.indexOf('id="safeZones"'));assert.ok(html.indexOf('id="safeZones"')<html.indexOf('id="watermarkSection"'));assert.match(html,/<details class="module" id="safeZones">/);assert.match(html,/id="safeZonesBoth" aria-pressed="true"/);assert.match(html,/Ukryj ją przed zwykłym eksportem/);assert.doesNotMatch(html.slice(html.indexOf('id="safeZones"'),html.indexOf('id="watermarkSection"')),/TikTok|Instagram|Shorts/);});
+test('passive activity inspection does not take the global gate or replace the script sender',async()=>{
+ const handlers=new Set(),sent=[],host={postMessage:s=>sent.push(s)},sender=()=>{},window={parent:host,ktxSaveToOEGate:{owner:null,queue:[]},postScript:sender};
+ const doc={source:'local,0,Fixture',width:1280,height:720,layers:[{id:1,name:'Object',typename:'ArtLayer',kind:0,visible:true,allLocked:false}]};
+ const emit=data=>{for(const receive of [...handlers])receive({data,source:host,origin:'https://www.photopea.com'});};
+ const context=vm.createContext({window,parent:host,document:{getElementById:()=>null},crypto:{randomUUID:()=> 'unit-id'},setTimeout,clearTimeout,addEventListener:(type,fn)=>handlers.add(fn),removeEventListener:(type,fn)=>handlers.delete(fn),LayerKind:{NORMAL:0},app:{documents:[doc],activeDocument:doc,echoToOE:emit}});
+ vm.runInContext(source,context);const pending=window.ktxSafeZones.inspect();assert.equal(window.ktxSaveToOEGate.owner,null);assert.equal(window.postScript,sender);assert.equal(sent.length,1);vm.runInContext(sent[0],context);emit('done');assert.equal((await pending).source,'local,0,Fixture');assert.equal(handlers.size,0);
+});

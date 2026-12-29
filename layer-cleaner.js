@@ -67,7 +67,7 @@
       if (match.reasons.indexOf('empty') !== -1 && row.pixel && row.bounds &&
           row.bounds[0] === row.bounds[2] && row.bounds[1] === row.bounds[3]) valid = true;
       if (!valid) return {error: 'DOCUMENT_CHANGED'};
-      if (row.locked || row.background) return {error: 'LOCKED_LAYER'};
+      if (row.name === 'Safe Zones' || row.locked || row.background) return {error: 'LOCKED_LAYER'};
       seen.push(id); selectedRefs.push(refs[index]);
     }
     var deleted = [], error = null;
@@ -227,7 +227,7 @@
   }
 
   function candidates(meta, emptyIds = new Set()) {
-    return meta.layers.filter(row => !row.group).flatMap(row => {
+    return meta.layers.filter(row => !row.group && row.name !== 'Safe Zones').flatMap(row => {
       const reasons = [];
       if (row.visible === false) reasons.push('hidden');
       if (potentialEmpty(row) && emptyIds.has(row.id)) reasons.push('empty');

@@ -80,9 +80,11 @@
       if (visited >= caps.layers) { truncated = true; break; }
       var position = frame.next;
       frame.next = position + 1;
-      visited++;
+      
       var layer = read(frame.layers, position);
       if (!layer) { truncated = true; continue; }
+      if (read(layer, 'name') === 'Safe Zones' && read(layer, 'typename') !== 'LayerSet') {frame.skipped = (frame.skipped || 0) + 1; continue;}
+      visited++;
       var children = read(layer, 'layers'), childCount = length(children);
       var group = read(layer, 'typename') === 'LayerSet' || childCount !== null;
       var name = read(layer, 'name'), visible = read(layer, 'visible');
@@ -91,7 +93,7 @@
         name: typeof name === 'string' ? name.slice(0, caps.name) : null,
         kind: group ? 'GROUP' : kindOf(layer),
         visible: typeof visible === 'boolean' ? visible : null,
-        parent: frame.parent, position: position
+        parent: frame.parent, position: position - (frame.skipped || 0)
       };
       var bounds = read(layer, 'bounds');
       if (length(bounds) === 4) {

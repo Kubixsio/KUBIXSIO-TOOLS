@@ -175,7 +175,8 @@
       'var key=null;for(var i=0;i<entries.length;i++)if(entries[i].source===source)key=entries[i].key;' +
       'if(!key){key="review:"+' + JSON.stringify(id) + ';entries.push({source:source,key:key});}' +
       'function px(v){if(v&&typeof v.as==="function")return v.as("px");return Number(v)}' +
-      'app.echoToOE("KTX_AI_META|"+' + JSON.stringify(id) + '+"|"+JSON.stringify({name:String(d.name||"Bez nazwy"),width:Math.round(px(d.width)),height:Math.round(px(d.height)),documentKey:key,source:source}));' +
+      'var safe=false;function safeScan(ls,visible){if(!ls)return;for(var n=0;n<ls.length;n++){var l=ls[n],shown=visible&&l.visible;if(l.name==="Safe Zones"&&l.typename==="ArtLayer"&&Number(l.kind)===LayerKind.NORMAL&&shown)safe=true;if(l.typename==="LayerSet")safeScan(l.layers,shown);}}safeScan(d.layers,true);' +
+      'app.echoToOE("KTX_AI_META|"+' + JSON.stringify(id) + '+"|"+JSON.stringify({name:String(d.name||"Bez nazwy"),width:Math.round(px(d.width)),height:Math.round(px(d.height)),documentKey:key,source:source,safeZones:safe}));' +
       '}catch(e){app.echoToOE("KTX_AI_ERROR|"+' + JSON.stringify(id) + '+"|"+String(e.message||e));}';
   }
   function capture(options) {
@@ -199,6 +200,16 @@
       send('app.echoToOE("KTX_AI_PING|"+' + JSON.stringify(id) + ');');
     });
   }
+  function finishPng(buffer,job) {
+    if(captureJob!==job||job.finishing)return;
+    var bytes = new Uint8Array(buffer);
+      if (bytes.length < 24 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71)
+        { finishCapture(new Error('Photopea zwróciła niepoprawny PNG.')); return; }
+    var view = new DataView(buffer);
+      if (view.getUint32(16) !== job.meta.width || view.getUint32(20) !== job.meta.height)
+        { finishCapture(new Error('Wymiary PNG nie pasują do dokumentu. Odśwież podgląd.')); return; }
+      finishCapture(null, {meta: job.meta, png: new Blob([buffer], {type: 'image/png'})}); return;
+  }
   window.addEventListener('message', function (event) {
     var data = event.data;
     var buffer = data instanceof ArrayBuffer ? data : ArrayBuffer.isView(data) ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) : null;
@@ -217,15 +228,10 @@
       send(documentMetadataScript(job.id)); return;
     }
     if (job.phase === 'ping' || event.source !== job.source || event.origin !== job.origin) return;
+    if (job.phase === 'safe-export') return;
     if (buffer && job.phase === 'export') {
       event.stopImmediatePropagation();
-      var bytes = new Uint8Array(buffer);
-      if (bytes.length < 24 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71)
-        { finishCapture(new Error('Photopea zwróciła niepoprawny PNG.')); return; }
-      var view = new DataView(buffer);
-      if (view.getUint32(16) !== job.meta.width || view.getUint32(20) !== job.meta.height)
-        { finishCapture(new Error('Wymiary PNG nie pasują do dokumentu. Odśwież podgląd.')); return; }
-      finishCapture(null, {meta: job.meta, png: new Blob([buffer], {type: 'image/png'})}); return;
+      finishPng(buffer,job); return;
     }
     if (typeof data !== 'string') return;
     var metaPrefix = 'KTX_AI_META|' + job.id + '|', errorPrefix = 'KTX_AI_ERROR|' + job.id + '|';
@@ -243,6 +249,7 @@
       if (job.metadataOnly) { finishCapture(null, {meta: job.meta}); return; }
       job.phase = 'export'; job.onStatus('Pobieranie podglądu...');
       armTimeout('Photopea nie zwróciła PNG. Spróbuj odświeżyć podgląd.', 60000);
+      if(job.meta.safeZones&&window.ktxSafeZones){job.phase='safe-export';window.ktxSafeZones.captureClean(job.meta).then(function(buffer){finishPng(buffer,job);},function(error){finishCapture(error);});return;}
       send('try{var entries=window.ktxAiReviewDocuments||[],d=app.activeDocument,key=null;if(String(d.source)!==' + JSON.stringify(job.meta.source) + ')throw new Error("Dokument zmienił się podczas pobierania.");for(var i=0;i<entries.length;i++)if(entries[i].source===String(d.source))key=entries[i].key;' +
         'if(key!==' + JSON.stringify(job.meta.documentKey) + ')throw new Error("Dokument zmienił się podczas pobierania.");d.saveToOE("png");}' +
         'catch(e){app.echoToOE("KTX_AI_ERROR|"+' + JSON.stringify(job.id) + '+"|"+String(e.message||e));}'); return;

@@ -17,6 +17,12 @@ const pixel = (name, properties = {}) => ({name, kind: 'LayerKind.NORMAL', visib
 const group = (name, layers, visible = true) => ({name, typename: 'LayerSet', layers, visible});
 const documentWith = layers => ({documents: [1], activeDocument: {layers}});
 
+test('Safe Zones is absent from AI metadata and does not shift normalized hierarchy paths',()=>{
+  const layers=[pixel('Object'),group('Group',[pixel('Child')])],before=tree.normalize(echo(documentWith(layers)));
+  const withSafe=[pixel('Safe Zones',{typename:'ArtLayer'}),...layers];
+  assert.deepEqual(tree.normalize(echo(documentWith(withSafe))),before);
+});
+
 test('reads PSD layer order, nested groups, visibility, text, pixels, Smart Objects and adjustments', () => {
   const smartKind = Object.freeze({value: 7});
   const raw = echo(documentWith([
