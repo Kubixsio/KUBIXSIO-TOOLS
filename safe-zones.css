@@ -1,0 +1,7 @@
+#safeZones .module-body{display:grid;gap:10px}
+.safe-zones-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.safe-zones-modes button{min-width:0;padding:10px 3px;font-size:10px;text-align:center}
+.safe-zones-modes button[aria-pressed=true]{background:#284957;color:#BAEFFF;box-shadow:inset 0 0 0 1px #4899BA}
+.safe-zones-note{font-size:11px;line-height:1.5;color:var(--muted);margin:0}
+#safeZonesStatus:empty{display:none}
+@media(max-width:260px){.safe-zones-modes{grid-template-columns:1fr}.safe-zones-modes button{min-height:34px}}

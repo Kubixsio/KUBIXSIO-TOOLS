@@ -34,7 +34,7 @@
     if(busy||modal.open)return;state=null;job=null;analysis=null;before=after=null;cancelled=false;showAfter=true;
     canvas.width=1;canvas.height=1;$('colorMatchIntensity').value=70;setMode('auto');modal.showModal();setBusy(true);status('Odczyt wybranej warstwy…');
     try{state=await api.inspect();$('colorMatchTarget').textContent='Cel: '+state.targetName;
-      $('colorMatchReference').replaceChildren();for(const layer of state.layers){if(layer.group||layer.id===state.targetId||![0,1,2].includes(layer.kind))continue;const option=document.createElement('option');option.value=layer.id;option.disabled=!!layer.grouped;option.textContent=layer.path.map(()=> '›').join('')+' '+layer.name+(layer.visible?'':' (ukryta)');$('colorMatchReference').append(option);}
+      $('colorMatchReference').replaceChildren();for(const layer of state.layers){if(layer.name==='Safe Zones'||layer.group||layer.id===state.targetId||![0,1,2].includes(layer.kind))continue;const option=document.createElement('option');option.value=layer.id;option.disabled=!!layer.grouped;option.textContent=layer.path.map(()=> '›').join('')+' '+layer.name+(layer.visible?'':' (ukryta)');$('colorMatchReference').append(option);}
       setBusy(false);if(!cancelled)await calculate();
     }catch(error){setBusy(false);$('colorMatchApply').disabled=true;status(error.message,true);}finally{if(cancelled&&modal.open)modal.close();}
   });

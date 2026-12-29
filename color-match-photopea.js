@@ -31,6 +31,7 @@
       if(String(d.source)!=='file')return {error:'Nieoczekiwany dokument próbki.'};
       d.source='ktx-color-match:'+a.token;d.name='Color Match — próbka';
       var scale=Math.min(1,640/Math.max(a.state.width,a.state.height));if(scale<1)d.resizeImage(Math.max(1,Math.round(a.state.width*scale)),Math.max(1,Math.round(a.state.height*scale)));
+      var technical=rows(d);for(var n=0;n<technical.length;n++)if(technical[n].name==='Safe Zones'&&!technical[n].group)layer(d,technical[n].id).visible=false;
       return {source:String(d.source),scale:scale,layers:rows(d),width:px(d.width),height:px(d.height)};
     }
     if(command==='sample'){

@@ -166,7 +166,7 @@
     });
   }
   function eligible(meta, records) {
-    return meta.layers.filter(layer => layer.smart && !layer.group && !layer.locked && records.get(layer.id)?.filterFree)
+    return meta.layers.filter(layer => layer.name !== 'Safe Zones' && layer.smart && !layer.group && !layer.locked && records.get(layer.id)?.filterFree)
       .map(({id, name}) => ({id, name}));
   }
   async function readScan() {

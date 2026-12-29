@@ -6,6 +6,7 @@
     if(!state||!Array.isArray(state.layers)||!state.layers.length)throw Error('Brak otwartego dokumentu lub danych warstw.');
     if(state.layers.some(l=>!Number.isSafeInteger(l.id)||l.id<0)||new Set(state.layers.map(l=>l.id)).size!==state.layers.length)throw Error('Dokument zawiera niejednoznaczne identyfikatory warstw.');
     const target=state.layers.find(l=>l.id===state.targetId);
+    if(target?.name==='Safe Zones')throw Error('Safe Zones to nakładka techniczna. Wybierz właściwy obiekt.');
     if(!target||target.group||![0,1,2].includes(target.kind))throw Error('Wybierz warstwę pikselową, tekst lub Smart Object, nie grupę ani korektę.');
     if(state.selectedIds?.length>1)throw Error('Zaznacz dokładnie jedną warstwę obiektu.');
     if(target.grouped)throw Error('Warstwa należy do stosu clipping masks. Wybierz niezależną warstwę.');
@@ -18,7 +19,7 @@
     return state;
   }
   function sampleVisibility(state,layers,kind,referenceId=null){
-    const technical=l=>/^(WATERMARK(?:\s|$)|KUBIXSIO.*(?:LINIE|GUIDE)|KTX.*(?:LINIE|GUIDE)|LINIE POMOCNICZE)/i.test(l.name);
+    const technical=l=>/^(WATERMARK(?:\s|$)|KUBIXSIO.*(?:LINIE|GUIDE)|KTX.*(?:LINIE|GUIDE)|LINIE POMOCNICZE|Safe Zones$)/i.test(l.name);
     const within=(a,b)=>a.path.length>=b.path.length&&b.path.every((v,i)=>v===a.path[i]);
     if(kind==='before')return layers.filter(l=>l.visible).map(l=>l.id);
     if(kind==='environment'){

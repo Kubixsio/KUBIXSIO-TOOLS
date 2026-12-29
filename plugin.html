@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="layer-cleaner.css?v=0.2.0">
 <link rel="stylesheet" href="check-preview.css?v=0.5.4">
 
-<link rel="stylesheet" href="ui-redesign.css?v=1.1.0"><link rel="icon" type="image/png" href="brand-logo.png"><link rel="stylesheet" href="ui-v2.css?v=1.1.0"><link rel="stylesheet" href="color-match.css?v=1.1.0"></head>
+<link rel="stylesheet" href="ui-redesign.css?v=1.2.0"><link rel="icon" type="image/png" href="brand-logo.png"><link rel="stylesheet" href="ui-v2.css?v=1.2.0"><link rel="stylesheet" href="color-match.css?v=1.2.0"><link rel="stylesheet" href="safe-zones.css?v=1.2.0"></head>
 <body>
-<div class="wrap"><header class="head"><img class="brand-logo" decoding="async" src="brand-logo.png" alt="Logo Kubixsio Tools" width="38" height="38"><div class="brand-copy"><h1>Kubixsio Tools</h1></div><span class="version-badge">v1.1.0</span></header><section class="section toolkit-group" id="layersSection"><h2 class="section-title">Narzędzia główne</h2><div class="tool-list" id="layersTools"><div id="rasterize">
+<div class="wrap"><header class="head"><img class="brand-logo" decoding="async" src="brand-logo.png" alt="Logo Kubixsio Tools" width="38" height="38"><div class="brand-copy"><h1>Kubixsio Tools</h1></div><span class="version-badge">v1.2.0</span></header><section class="section toolkit-group" id="layersSection"><h2 class="section-title">Narzędzia główne</h2><div class="tool-list" id="layersTools"><div id="rasterize">
       <button type="button" id="rasterizeScan" aria-expanded="false" aria-controls="rasterizePanel" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 12 9 5 9-5M3 16l9 5 9-5"></path></svg><span class="tool-copy"><span class="tool-name">Rasteryzuj</span><span class="hint">Smart Objecty → warstwy pikselowe</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
       
     </div><button type="button" onclick="runCharacterAuto()" class="tool-row character-hero" id="characterAuto"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2"></path></svg><span class="tool-copy"><span class="tool-name">Auto obróbka postaci</span><span class="hint">Światło, kontury i wykończenie</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button><button type="button" id="colorMatchOpen" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="10" r="6"></circle><circle cx="15" cy="14" r="6"></circle></svg><span class="tool-copy"><span class="tool-name">Color Match</span><span class="hint">Dopasuj obiekt do otoczenia</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button><div class="folder-module" style="margin: 0px;">
@@ -27,7 +27,7 @@
       </div>
       <button type="button" id="compositionLinesAdd">DODAJ LINIE</button>
       <p id="compositionLinesStatus" class="cleaner-status" role="status" aria-live="polite"></p>
-    </div></div></details><details class="module watermark-section" id="watermarkSection">
+    </div></div></details><details class="module" id="safeZones"><summary><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3 3 6v6c0 5 9 9 9 9s9-4 9-9V6Z"></path><path d="m8 12 3 3 5-6"></path></svg><span>Safe Zones</span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 9 7 7 7-7"></path></svg></summary><div class="module-body"><div class="safe-zones-modes" role="group" aria-label="Tryb Safe Zones"><button type="button" id="safeZonesYoutube" aria-pressed="false">YOUTUBE</button><button type="button" id="safeZonesMargins" aria-pressed="false">MARGINESY</button><button type="button" id="safeZonesBoth" aria-pressed="true">OBA</button></div><button type="button" id="safeZonesToggle" aria-pressed="false">Pokaż Safe Zones</button><p class="safe-zones-note">YouTube: orientacyjny zapas dla czasu filmu, nie oficjalny standard.</p><p class="safe-zones-note">Nakładka jest warstwą dokumentu. Ukryj ją przed zwykłym eksportem. Podglądy i analizy pluginu pomijają ją automatycznie.</p><p id="safeZonesStatus" class="cleaner-status" role="status" aria-live="polite"></p></div></details><details class="module watermark-section" id="watermarkSection">
       <summary><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4-4 16h18L17 4M5 13h14M9 4h6"></path></svg><span>Watermark</span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"></path></svg></summary>
       <div class="watermark-controls module-body">
         <div class="watermark-modes" role="group" aria-label="Tryb watermarka">
@@ -163,7 +163,7 @@
   </div></section><section class="section" id="cleanerSection"><div id="layerCleaner">
       <button type="button" id="layerCleanerScan" aria-expanded="false" aria-controls="layerCleanerPanel" class="tool-row"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 6 6-11 11H5l-3-3L15 3ZM8 10l6 6M10 20h12"></path></svg><span class="tool-copy"><span class="tool-name">Layer Cleaner</span><span class="hint">Porządkowanie zbędnych warstw</span></span><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button>
       
-    </div></section><section class="section reference-section" id="lightReference"><h2 class="section-title">Światło i cień</h2><button class="guide-reference" type="button" onclick="openGuideLightbox()"><img id="guideThumb" class="guide-thumb" src="https://kubixsio.github.io/KUBIXSIO-TOOLS/obrobkaporadnik-hq.webp?v=78" alt="Ściąga światła i cienia" title="Kliknij, aby powiększyć"></button></section><div class="status app-status"><span id="dot" class="dot"></span><span id="status">Panel gotowy</span></div><div class="footer"><span>Kubixsio Tools</span><span>1.1.0</span></div></div>
+    </div></section><section class="section reference-section" id="lightReference"><h2 class="section-title">Światło i cień</h2><button class="guide-reference" type="button" onclick="openGuideLightbox()"><img id="guideThumb" class="guide-thumb" src="https://kubixsio.github.io/KUBIXSIO-TOOLS/obrobkaporadnik-hq.webp?v=78" alt="Ściąga światła i cienia" title="Kliknij, aby powiększyć"></button></section><div class="status app-status"><span id="dot" class="dot"></span><span id="status">Panel gotowy</span></div><div class="footer"><span>Kubixsio Tools</span><span>1.2.0</span></div></div>
 <dialog id="checkPreviewModal" class="check-preview-modal" aria-labelledby="checkPreviewTitle">
   <div class="check-preview-heading"><h2 id="checkPreviewTitle">THUMBNAIL PREVIEW</h2><button type="button" id="checkPreviewClose" aria-label="Zamknij podgląd"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
   <div id="checkPreviewStage" class="check-preview-stage"><img id="checkPreviewImage" alt="Podgląd całej kompozycji" draggable="false"></div>
@@ -287,30 +287,32 @@
 
 <dialog id="colorMatchModal" aria-labelledby="colorMatchTitle"><div class="color-match-heading"><h2 id="colorMatchTitle">Color Match</h2><button type="button" id="colorMatchClose" class="icon-button" aria-label="Zamknij Color Match"><svg class="ktx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div><p id="colorMatchTarget"></p><div class="color-match-switch" role="group" aria-label="Tryb dopasowania"><button type="button" id="colorMatchAuto" aria-pressed="true">AUTOMATYCZNY</button><button type="button" id="colorMatchManual" aria-pressed="false">RĘCZNY</button></div><label id="colorMatchReferenceLabel" hidden>Warstwa referencyjna<select id="colorMatchReference"></select></label><button type="button" id="colorMatchRefresh">PRZYGOTUJ PODGLĄD</button><div id="colorMatchStage"><canvas id="colorMatchCanvas" width="1" height="1" aria-label="Podgląd Color Match"></canvas></div><div class="color-match-switch" role="group" aria-label="Porównanie efektu"><button type="button" id="colorMatchBefore" aria-pressed="false">PRZED</button><button type="button" id="colorMatchAfter" aria-pressed="true">PO</button></div><label for="colorMatchIntensity">Intensywność<output id="colorMatchIntensityValue">70%</output></label><input id="colorMatchIntensity" type="range" min="0" max="100" step="5" value="70"><p id="colorMatchStatus" role="status" aria-live="polite"></p><div class="color-match-actions"><button type="button" id="colorMatchCancel">ANULUJ</button><button type="button" id="colorMatchApply" disabled>Zastosuj Color Match</button></div></dialog>
 <script src="ui-icons.js?v=1.0.0"></script>
-<script src="plugin-v35-core.js?v=1.1.0"></script>
+<script src="plugin-v35-core.js?v=1.2.0"></script>
 <script src="ai-review-config.js?v=0.0.1"></script>
 <script src="ai-review-contract.js?v=0.0.1"></script>
-<script src="ai-review-session.js?v=0.5.0"></script>
+<script src="ai-review-session.js?v=1.2.0"></script>
 <script src="document-snapshot.js?v=0.5.0"></script>
-<script src="photopea-layer-tree.js?v=2"></script>
+<script src="photopea-layer-tree.js?v=1.2.0"></script>
 <script src="photopea-instruction-rules.js?v=2"></script>
 <script src="ai-review.js?v=0.3.1"></script>
 <script src="watermark-controls.js?v=0.1.0"></script>
-<script src="plugin-v35-extra.js?v=1.1.0"></script>
-<script src="plugin-v70-folder.js?v=70"></script>
-<script src="assets-thumbnails.js?v=1.1.0"></script>
-<script src="plugin-v71-assets.js?v=1.1.0"></script>
-<script src="layer-cleaner.js?v=0.3.1"></script>
+<script src="plugin-v35-extra.js?v=1.2.0"></script>
+<script src="plugin-v70-folder.js?v=1.2.0"></script>
+<script src="assets-thumbnails.js?v=1.2.0"></script>
+<script src="plugin-v71-assets.js?v=1.2.0"></script>
+<script src="layer-cleaner.js?v=1.2.0"></script>
 <script src="layer-cleaner-ui.js?v=1.0.0"></script>
 <script src="rasterize-psd.js?v=0.3.1"></script>
-<script src="rasterize.js?v=0.3.1"></script>
+<script src="rasterize.js?v=1.2.0"></script>
 <script src="rasterize-position.js?v=0.3.2"></script>
-<script src="rasterize-ui.js?v=1.1.0"></script>
-<script src="color-match.js?v=1.1.0"></script>
-<script src="color-match-photopea.js?v=1.1.0"></script>
-<script src="color-match-ui.js?v=1.1.0"></script>
+<script src="rasterize-ui.js?v=1.2.0"></script>
+<script src="color-match.js?v=1.2.0"></script>
+<script src="color-match-photopea.js?v=1.2.0"></script>
+<script src="color-match-ui.js?v=1.2.0"></script>
 <script src="composition-lines.js?v=0.4.0"></script>
 <script src="composition-lines-ui.js?v=0.4.0"></script>
+<script src="safe-zones.js?v=1.2.0"></script>
+<script src="safe-zones-ui.js?v=1.2.0"></script>
 <script src="check-preview.js?v=0.5.0"></script>
 <script src="grayscale-check.js?v=0.5.1"></script>
 <script src="blur-check.js?v=0.5.2"></script>
